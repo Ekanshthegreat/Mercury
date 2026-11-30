@@ -90,4 +90,14 @@ MERCURY_TEST(gateway_parses_whitespace_and_bounded_extra_fields) {
     MERCURY_CHECK(gateway.process(session, "V1 2 TOP a b c d e f g h").find("BAD_COMMAND") != std::string::npos);
     MERCURY_CHECK_EQ(gateway.book().total_quantity(Side::Buy), Quantity{5});
 }
+MERCURY_TEST(gateway_can_resume_near_the_end_of_a_full_report_buffer) {
+    OrderGateway gateway;
+    GatewaySession maker{1, 0, {}, {}}, taker{2, 0, {}, {}};
+    gateway.process(maker, "V1 1 LIMIT SELL 100 1000 GTC");
+    for (int n = 1; n <= 1000; ++n)
+        gateway.process(taker, "V1 " + std::to_string(n) + " MARKET BUY 1");
+    const auto reply = gateway.process(maker, "V1 2 REPORTS 1995 8");
+    MERCURY_CHECK(reply.find("REPORTS 1999 2\nFILL 1997 ") != std::string::npos);
+    MERCURY_CHECK(reply.find("\nFILL 1999 ") != std::string::npos);
+}
 MERCURY_MAIN()

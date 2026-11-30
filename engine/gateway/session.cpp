@@ -1,6 +1,7 @@
 #include "engine/gateway/session.hpp"
 #include <charconv>
 #include <array>
+#include <algorithm>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
@@ -66,8 +67,10 @@ std::string OrderGateway::process(GatewaySession& session, std::string_view inpu
             else {
                 std::ostringstream body;
                 std::uint64_t returned = 0, cursor = after;
-                for (const auto& report : buffer.rows) {
-                    if (report.sequence <= after) continue;
+                const auto first = std::upper_bound(buffer.rows.begin(), buffer.rows.end(), after,
+                    [](std::uint64_t cursor_value, const ExecutionReport& row) { return cursor_value < row.sequence; });
+                for (auto row = first; row != buffer.rows.end(); ++row) {
+                    const auto& report = *row;
                     if (returned == count) break;
                     body << "\nFILL ";
                     report.write_fields(body, ' ');
