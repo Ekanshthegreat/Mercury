@@ -41,6 +41,31 @@ def server(build=None, journal=None, crash_on_exit=False):
             raise RuntimeError(f'Gateway exited {process.returncode}: {errors}')
 
 
+class ClientFailureChecks(unittest.TestCase):
+    def test_incomplete_reply_closes_the_connection_before_another_request(self):
+        from unittest.mock import Mock
+        client = Client.__new__(Client)
+        client.socket = Mock()
+        client.socket.recv.return_value = b''
+        client.request_id = 0
+        client._closed = False
+        with self.assertRaises(ConnectionError): client.request('TOP')
+        client.socket.close.assert_called_once()
+        with self.assertRaisesRegex(ConnectionError, 'closed'): client.request('TOP')
+        self.assertEqual(client.socket.sendall.call_count, 1)
+
+    def test_uncorrelated_reply_closes_the_connection(self):
+        from unittest.mock import Mock
+        client = Client.__new__(Client)
+        client.socket = Mock()
+        body = b'V1 99 1 TOP NA 0 NA 0'
+        client.socket.recv.side_effect = [struct.pack('!I', len(body)), body]
+        client.request_id = 0
+        client._closed = False
+        with self.assertRaisesRegex(ValueError, 'Uncorrelated'): client.request('TOP')
+        self.assertTrue(client._closed)
+
+
 class SocketChecks(unittest.TestCase):
     def test_partial_frames_and_multiple_frames_in_one_write(self):
         with server() as port, socket.create_connection(('127.0.0.1', port), timeout=3) as stream:

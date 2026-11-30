@@ -34,15 +34,23 @@ class Client:
         self.socket = socket.create_connection(('127.0.0.1', port), timeout)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.request_id = 0
+        self._closed = False
 
     def request(self, command):
+        if self._closed:
+            raise ConnectionError('Gateway connection is closed; create a new client')
         self.request_id += 1
         payload = encode(f'V1 {self.request_id} {command}')
-        self.socket.sendall(payload)
-        reply = receive(self.socket)
-        parts = reply.split()
-        if len(parts) < 4 or parts[0] != 'V1' or parts[1] != str(self.request_id):
-            raise ValueError('Uncorrelated gateway response')
+        try:
+            self.socket.sendall(payload)
+            reply = receive(self.socket)
+            parts = reply.split()
+            if len(parts) < 4 or parts[0] != 'V1' or parts[1] != str(self.request_id):
+                raise ValueError('Uncorrelated gateway response')
+        except (OSError, ValueError):
+            # A partial frame or missing reply leaves this stream unusable.
+            self.close()
+            raise
         return reply
 
     def reports(self, after=0, limit=8):
@@ -71,6 +79,7 @@ class Client:
         return cursor, reports
 
     def close(self):
+        self._closed = True
         self.socket.close()
 
     def __enter__(self):
