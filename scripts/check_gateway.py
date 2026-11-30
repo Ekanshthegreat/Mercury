@@ -66,6 +66,18 @@ class ClientFailureChecks(unittest.TestCase):
         self.assertTrue(client._closed)
 
 
+    def test_local_validation_keeps_the_connection_and_request_id(self):
+        with server() as port, Client(port) as client:
+            for command in ['TOP ' + 'x' * 300, 'TOP é']:
+                with self.assertRaises(ValueError): client.request(command)
+                self.assertEqual(client.request_id, 0)
+                self.assertFalse(client._closed)
+            with self.assertRaises(ValueError): client.reports(2**64)
+            self.assertEqual(client.request('TOP'), 'V1 1 1 TOP NA 0 NA 0')
+            client.request_id = 2**64 - 1
+            with self.assertRaisesRegex(ValueError, 'exhausted'): client.request('TOP')
+
+
 class SocketChecks(unittest.TestCase):
     def test_partial_frames_and_multiple_frames_in_one_write(self):
         with server() as port, socket.create_connection(('127.0.0.1', port), timeout=3) as stream:

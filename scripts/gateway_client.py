@@ -39,8 +39,11 @@ class Client:
     def request(self, command):
         if self._closed:
             raise ConnectionError('Gateway connection is closed; create a new client')
-        self.request_id += 1
-        payload = encode(f'V1 {self.request_id} {command}')
+        next_id = self.request_id + 1
+        if next_id >= 2**64:
+            raise ValueError('Request IDs exhausted; create a new client')
+        payload = encode(f'V1 {next_id} {command}')
+        self.request_id = next_id
         try:
             self.socket.sendall(payload)
             reply = receive(self.socket)
@@ -54,8 +57,8 @@ class Client:
         return reply
 
     def reports(self, after=0, limit=8):
-        if type(after) is not int or after < 0 or type(limit) is not int or not 1 <= limit <= 8:
-            raise ValueError('Use a nonnegative cursor and limit 1–8')
+        if type(after) is not int or not 0 <= after < 2**64 or type(limit) is not int or not 1 <= limit <= 8:
+            raise ValueError('Use an unsigned 64-bit cursor and limit 1–8')
         reply = self.request(f'REPORTS {after} {limit}')
         lines = reply.splitlines()
         header = lines[0].split()
