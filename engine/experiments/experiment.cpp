@@ -18,12 +18,14 @@ std::vector<Trial> compare_policies(const ModelParams& params, const ExecutionCo
                                Policy::Adaptive};
     std::vector<Trial> results(runs * 5);
     std::atomic<std::size_t> next{0};
+    std::atomic<bool> failed{false};
     std::exception_ptr error;
     std::mutex mutex;
     auto work = [&] {
         try {
-            for (;;) {
-                const auto i = next.fetch_add(1);
+            while (!failed.load(std::memory_order_relaxed)) {
+                // This counter assigns disjoint result slots; it publishes no data.
+                const auto i = next.fetch_add(1, std::memory_order_relaxed);
                 if (i >= runs) break;
                 const auto seed = first_seed + i;
                 const auto tape = generate_tape(params, seed, config.horizon);
@@ -33,6 +35,7 @@ std::vector<Trial> compare_policies(const ModelParams& params, const ExecutionCo
                                           i == 0 && j == 0 ? tape.events : std::vector<SimEvent>{}};
             }
         } catch (...) {
+            failed.store(true, std::memory_order_relaxed);
             std::lock_guard<std::mutex> lock(mutex);
             if (!error) error = std::current_exception();
         }
