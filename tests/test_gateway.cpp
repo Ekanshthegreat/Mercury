@@ -80,4 +80,14 @@ MERCURY_TEST(gateway_report_retention_exposes_a_gap_instead_of_silently_skipping
     MERCURY_CHECK(gateway.process(maker, "V1 3 REPORTS 1 1").find("FILL 3 1 3 SELL 100 1 MAKER") != std::string::npos);
     MERCURY_CHECK(gateway.process(maker, "V1 4 REPORTS 1 9").find("BAD_CURSOR") != std::string::npos);
 }
+MERCURY_TEST(gateway_parses_whitespace_and_bounded_extra_fields) {
+    OrderGateway gateway;
+    GatewaySession session{1, 0, {}, {}};
+    const std::string command = " \tV1 1 LIMIT\tBUY 99 5 GTC\r\n";
+    const auto reply = gateway.process(session, command);
+    MERCURY_CHECK(reply.find("ACK 1 NEW 0 5") != std::string::npos);
+    MERCURY_CHECK_EQ(gateway.process(session, command), reply);
+    MERCURY_CHECK(gateway.process(session, "V1 2 TOP a b c d e f g h").find("BAD_COMMAND") != std::string::npos);
+    MERCURY_CHECK_EQ(gateway.book().total_quantity(Side::Buy), Quantity{5});
+}
 MERCURY_MAIN()

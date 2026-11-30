@@ -1,12 +1,13 @@
 #include "engine/gateway/session.hpp"
 #include <charconv>
+#include <array>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
 
 namespace mercury {
 namespace {
-template<class T> bool integer(const std::string& text, T& value) {
+template<class T> bool integer(std::string_view text, T& value) {
     const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
     return !text.empty() && parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
 }
@@ -24,11 +25,20 @@ std::string status(OrderStatus value) {
 
 std::string OrderGateway::process(GatewaySession& session, std::string_view input) {
     if (input.size() > 256) return "V1 0 0 ERROR BAD_REQUEST";
-    std::istringstream stream{std::string(input)};
-    std::vector<std::string> fields;
-    for (std::string field; stream >> field;) fields.push_back(field);
+    std::array<std::string_view, 8> fields{};
+    std::size_t field_count = 0;
+    auto remaining = input;
+    while (field_count < fields.size()) {
+        const auto start = remaining.find_first_not_of(" \t\r\n\f\v");
+        if (start == std::string_view::npos) break;
+        remaining.remove_prefix(start);
+        const auto end = remaining.find_first_of(" \t\r\n\f\v");
+        fields[field_count++] = remaining.substr(0, end);
+        if (end == std::string_view::npos) break;
+        remaining.remove_prefix(end);
+    }
     std::uint64_t request{};
-    if (input.size() > 256 || fields.size() < 3 || fields[0] != "V1" ||
+    if (input.size() > 256 || field_count < 3 || fields[0] != "V1" ||
         !integer(fields[1], request) || request == 0 || session.participant == 0)
         return "V1 0 0 ERROR BAD_REQUEST";
     if (request == session.last_request && input == session.last_command)
@@ -39,13 +49,13 @@ std::string OrderGateway::process(GatewaySession& session, std::string_view inpu
     const auto prefix = "V1 " + std::to_string(request) + " " + std::to_string(++sequence_) + " ";
     std::string reply;
     const auto& kind = fields[2];
-    if (kind == "TOP" && fields.size() == 3) {
+    if (kind == "TOP" && field_count == 3) {
         const auto top = book_.top_of_book();
         reply = prefix + "TOP " + (top.bid ? std::to_string(top.bid->price) : "NA") + " " +
             (top.bid ? std::to_string(top.bid->quantity) : "0") + " " +
             (top.ask ? std::to_string(top.ask->price) : "NA") + " " +
             (top.ask ? std::to_string(top.ask->quantity) : "0");
-    } else if (kind == "REPORTS" && fields.size() == 5) {
+    } else if (kind == "REPORTS" && field_count == 5) {
         std::uint64_t after{}, count{};
         if (!integer(fields[3], after) || !integer(fields[4], count) || count < 1 || count > 8)
             reply = prefix + "ERROR BAD_CURSOR";
@@ -67,7 +77,7 @@ std::string OrderGateway::process(GatewaySession& session, std::string_view inpu
                 reply = prefix + "REPORTS " + std::to_string(cursor) + " " + std::to_string(returned) + body.str();
             }
         }
-    } else if (kind == "CANCEL" && fields.size() == 4) {
+    } else if (kind == "CANCEL" && field_count == 4) {
         OrderId id{};
         if (!integer(fields[3], id) || id == 0) reply = prefix + "ERROR BAD_ORDER_ID";
         else if (!owners_.contains(id)) reply = prefix + "ERROR NOT_FOUND";
@@ -77,7 +87,7 @@ std::string OrderGateway::process(GatewaySession& session, std::string_view inpu
             owners_.erase(id);
             reply = prefix + "CANCELLED " + std::to_string(id);
         }
-    } else if ((kind == "LIMIT" && fields.size() == 7) || (kind == "MARKET" && fields.size() == 5)) {
+    } else if ((kind == "LIMIT" && field_count == 7) || (kind == "MARKET" && field_count == 5)) {
         const auto side = fields[3] == "BUY" ? Side::Buy : Side::Sell;
         Price price{};
         Quantity quantity{};
