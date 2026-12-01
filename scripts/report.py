@@ -7,6 +7,7 @@ import json
 import math
 import re
 from pathlib import Path
+from report_replay import execution_replay
 
 
 def chart(rows, field, title):
@@ -125,7 +126,7 @@ def render(directory):
                                  f'<td>{interval_text(tails.get(key))}</td><td>{interval_text(paired.get(key))}</td></tr>')
         uncertainty = ''
         if uncertainty_rows:
-            uncertainty = ('<details open><summary>95% bootstrap intervals</summary><p class="interval-note">'
+            uncertainty = ('<details><summary>95% bootstrap intervals</summary><p class="interval-note">'
                 'Percentile intervals conditional on these observed runs. Paired differences resample per-seed '
                 'policy costs against TWAP; negative differences mean lower cost. Small holdouts may miss rare tails. '
                 'Intervals do not account for model error or regime selection.</p><div class="table-wrap"><table>'
@@ -135,7 +136,7 @@ def render(directory):
         options.append(f'<option value="{index}">{label}</option>')
         panels.append(f'''<section class="regime" data-index="{index}" {"hidden" if index else ""}>
 <h2>{label}</h2><div class="charts"><figure>{mean_svg}</figure><figure>{tail_svg}</figure></div>
-<div class="table-wrap"><table><thead><tr><th>Policy</th><th>Mean</th><th>SE</th><th>P95</th><th>CVaR95</th><th>Fill rate</th><th>Δ vs TWAP</th><th>Paired SE</th></tr></thead><tbody>{cells}</tbody></table></div>{uncertainty}</section>''')
+<details><summary>Exact results</summary><div class="table-wrap"><table><thead><tr><th>Policy</th><th>Mean</th><th>SE</th><th>P95</th><th>CVaR95</th><th>Fill rate</th><th>Δ vs TWAP</th><th>Paired SE</th></tr></thead><tbody>{cells}</tbody></table></div>{uncertainty}</details></section>''')
     page = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mercury · Execution stress report</title><style>
 *{box-sizing:border-box}
@@ -164,9 +165,24 @@ a{color:#465b37;text-underline-offset:3px}a:hover{color:#222b1b}
 .interval-note{font:12px/1.7 system-ui,sans-serif;color:#65695d;max-width:900px;margin:12px 0}details{margin-top:16px}summary{cursor:pointer;font:12px system-ui,sans-serif}[hidden]{display:none!important}
 @media(max-width:760px){main{margin-top:22px;padding:0 18px}h1{font-size:25px}.charts{grid-template-columns:1fr;gap:18px}select{max-width:100%}th,td{padding:8px}.controls{gap:10px}}
 
-</style><main><header><span class="tag">MERCURY / EXECUTION STUDY</span><h1>Execution policy comparison</h1>
+body{font:14px/1.6 system-ui,-apple-system,sans-serif;background:#f7f9fa;color:#21333c}
+main{max-width:1200px;margin:28px auto}header{border-bottom:1px solid #d6dfe1;position:relative;padding-bottom:24px}
+h1{font:600 48px/1.1 system-ui,sans-serif;letter-spacing:-2px;margin:12px 0}h2{font:500 22px/1.3 system-ui,sans-serif}
+header nav{position:absolute;right:0;top:5px;font-size:13px}header p{color:#61747c;font-size:16px}
+a{color:#346470}.tag{font-size:11px;letter-spacing:1px}.controls{font-size:14px}.controls p{font-size:12px}
+.execution-replay{background:white;border:1px solid #d6dfe1;border-radius:6px;padding:24px;margin-top:20px}
+.replay-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.replay-heading h2{margin:8px 0 16px}
+#filled-value{font:22px ui-monospace,monospace;white-space:nowrap;color:#276773}
+#policy-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}button{font:13px system-ui,sans-serif;cursor:pointer;border:1px solid #d3dee1;background:#fff;border-radius:4px;padding:8px 14px;color:#526a73}
+#policy-buttons button[aria-pressed=true]{background:#276773;border-color:#276773;color:white}
+#fill-chart{display:block;width:100%;height:auto;min-height:190px}.axis-label{font:12px ui-monospace,monospace;fill:#74858d}
+.tape-controls{display:flex;align-items:center;gap:12px;font:12px ui-monospace,monospace}.tape-controls input{flex:1;min-width:40px;accent-color:#276773}.tape-controls output{min-width:100px;text-align:right}
+.trace-note{font-size:12px;color:#74858d;margin-bottom:0}.regime>h2{font-size:16px;color:#73858c}.regime .charts{background:white;border:1px solid #d6dfe1;border-radius:6px;padding:12px}
+.regime details{background:white;padding:14px;border:1px solid #d6dfe1;border-radius:4px}summary{font-size:14px;color:#47616d}.notes{border-top:1px solid #d6dfe1;margin-top:20px;padding:20px 0}.notes p{font-size:13px;color:#647780}
+@media(max-width:760px){header nav{position:static}h1{font-size:38px}.execution-replay{padding:14px}.replay-heading{align-items:flex-start;flex-direction:column}#filled-value{font-size:18px;margin-bottom:12px}.tape-controls{flex-wrap:wrap}.tape-controls input{flex-basis:50%}.tape-controls label{display:none}}
+</style><main><header><span class="tag">C++ EXECUTION ENGINE</span><h1>Mercury</h1>
 <nav aria-label="Project documentation"><a href="https://github.com/Ekanshthegreat/Mercury">Source</a> · <a href="https://github.com/Ekanshthegreat/Mercury/blob/main/docs/EXPERIMENTS.md">Experiment design</a> · <a href="https://github.com/Ekanshthegreat/Mercury/blob/main/docs/TAPES.md">Replay guide</a></nav>
-<p>Five execution policies on shared synthetic market streams. Cost includes deadline closeout, explicit fees and a penalty for residual inventory.</p></header>
+<p>Compare five strategies on the same synthetic order flow.</p></header>
 '''
     count = manifest['runs']
     training = manifest['training_runs']
@@ -174,6 +190,7 @@ a{color:#465b37;text-underline-offset:3px}a:hover{color:#222b1b}
     page += f'<div class="controls"><label for="regime">Market regime</label><select id="regime">{"".join(options)}</select><p>{count} evaluation seeds per regime · {manifest["execution"]["quantity"]:,} shares · {manifest["execution"]["horizon_ns"]/1e9:g} virtual seconds · {mode} run · maker fee {manifest["execution"].get("maker_fee_ticks",0):g} · taker fee {manifest["execution"].get("taker_fee_ticks",0):g} ticks/share</p></div>'
     if mode=='replay':
         page += '<p class="notes">This is a replay of one saved market tape. The charts describe that single run, not a statistical estimate of mean or tail risk.</p>'
+    page += execution_replay(directory, manifest, regimes)
     page += ''.join(panels)
     tape_links = ' · '.join(f'<a href="tapes/{html.escape(path.name, quote=True)}">{html.escape(path.stem.replace("_", " "))} tape</a>' for path in sorted((directory / 'tapes').glob('*.mtape')))
     interpretation = (
@@ -182,14 +199,14 @@ a{color:#465b37;text-underline-offset:3px}a:hover{color:#222b1b}
         f'Mean error bars show one sample standard error. Δ vs TWAP uses paired seed differences; a negative number means lower cost. Tail estimates from {count} seeds are noisy: the worst 5% spans only {count*.05:g} observations, with fractional boundary weighting.'
     )
     uncertainty_links = ' · '.join(f'<a href="{name}">{label}</a>' for name, label in [('tail_uncertainty.csv', 'CVaR95 intervals'), ('paired_uncertainty.csv', 'Paired mean intervals')] if (directory / name).is_file())
-    page += f'''<aside class="notes"><h2>Method and interpretation</h2><p>{interpretation}</p>
+    page += f'''<details class="notes"><summary>Method, data and configuration</summary><p>{interpretation}</p>
 <p>Search uses {manifest['candidates']} candidates and {training} training seeds per candidate. Evaluation starts at seed {manifest['first_evaluation_seed']}; search and evaluation seeds are disjoint for stress runs. Neighbors change only market-order intensity by ±10% within the search bounds.</p>
 <p>Fixed submission delay: {latency / 1_000_000:g} ms. At most one submission is in flight; cancels are immediate. External events precede equal-time arrivals. At the deadline, pending submissions expire and the common immediate closeout runs. No feed delay, cancellation delay or network jitter is modeled.</p>
 <p>External event times, prices, quantities and cancellation IDs are frozen before execution. Policy orders affect replayed queues and fills, but do not change external arrival rates. Fees are explicit per-filled-share inputs, not calibrated exchange schedules. No empirical calibration, price prediction, live trading or GPU performance is claimed.</p>
 <p><a href="runs.csv">Raw runs</a> · <a href="summary.csv">Summary</a> · <a href="decisions.csv">First-seed decisions</a> · <a href="fills.csv">Individual fills</a> · <a href="market_events.csv">First-seed market events</a> · <a href="manifest.json">Configuration</a></p>
 <p>Uncertainty exports: {uncertainty_links or "not included in this export"}</p>
 <p>Replay files: {tape_links or "not available in this export"}</p>
-<details><summary>Full configuration</summary><pre>{html.escape(json.dumps(manifest,indent=2))}</pre></details></aside>
+<details><summary>Full configuration</summary><pre>{html.escape(json.dumps(manifest,indent=2))}</pre></details></details>
 </main><script>document.querySelector('#regime').addEventListener('change',e=>{{document.querySelectorAll('.regime').forEach(p=>{{p.hidden=p.dataset.index!==e.target.value;}});}});</script></html>'''
     (directory / 'report.html').write_text(page)
     return directory / 'report.html'

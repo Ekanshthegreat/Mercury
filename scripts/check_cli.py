@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from report import render
+from report_replay import execution_replay
 from verify_latency import verify as verify_latency
 from study_integrity import write_checksums, verify_checksums
 from compare_latency import compare as compare_latency
@@ -501,6 +502,33 @@ class ReportChecks(unittest.TestCase):
             writer = csv.DictWriter(stream, fieldnames=fields)
             writer.writeheader()
             writer.writerows(rows)
+
+    def test_replay_uses_sorted_fills_from_only_the_first_evaluation_seed(self):
+        manifest = json.loads((self.directory / 'manifest.json').read_text())
+        seed = manifest['first_evaluation_seed']
+        (self.directory / 'fills.csv').write_text(
+            'regime,seed,policy,time_ns,quantity,price,liquidity\n'
+            f'baseline,{seed},twap,2000000000,7,100,maker\n'
+            f'baseline,{seed + 1},twap,1000000000,999,100,maker\n'
+            f'baseline,{seed},twap,1000000000,3,100,maker\n'
+        )
+        replay = execution_replay(self.directory, manifest, ['baseline'])
+        data = json.loads(replay.split('id="fill-data">', 1)[1].split('</script>', 1)[0])
+        self.assertEqual(data['traces'], {'baseline': {'twap': [[1, 3], [2, 10]]}})
+        self.assertEqual(data['quantity'], manifest['execution']['quantity'])
+        self.assertEqual(data['seconds'], manifest['execution']['horizon_ns'] / 1e9)
+
+    def test_replay_is_optional_but_rejects_invalid_fills(self):
+        manifest = json.loads((self.directory / 'manifest.json').read_text())
+        self.assertEqual(execution_replay(self.directory, manifest, ['baseline']), '')
+        for time, quantity in [(-1, 3), (1, 0), (1, -3)]:
+            with self.subTest(time=time, quantity=quantity):
+                (self.directory / 'fills.csv').write_text(
+                    'regime,seed,policy,time_ns,quantity\n'
+                    f'baseline,{manifest["first_evaluation_seed"]},twap,{time},{quantity}\n'
+                )
+                with self.assertRaisesRegex(ValueError, 'Invalid fill replay data'):
+                    execution_replay(self.directory, manifest, ['baseline'])
 
     def test_rejects_truncated_and_empty_interval_exports(self):
         for name in ['tail_uncertainty.csv', 'paired_uncertainty.csv']:
