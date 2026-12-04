@@ -97,31 +97,4 @@
     });
     pre.append(button);
   }
-  for (const map of document.querySelectorAll(".architecture-map")) {
-    const description = map.querySelector("#step-description");
-    const descriptions = JSON.parse(description.dataset.descriptions);
-    for (const button of map.querySelectorAll("[data-step]"))
-      button.addEventListener("click", () => {
-        for (const other of map.querySelectorAll("[data-step]"))
-          other.setAttribute("aria-pressed", other === button);
-        description.textContent = descriptions[Number(button.dataset.step)];
-      });
-  }
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries)
-        if (entry.isIntersecting) {
-          for (const link of document.querySelectorAll(".on-this-page a"))
-            link.classList.toggle(
-              "active",
-              link.hash === "#" + entry.target.id,
-            );
-        }
-    },
-    { rootMargin: "-100px 0px -65% 0px" },
-  );
-  for (const heading of document.querySelectorAll(
-    "article h2[id],article h3[id]",
-  ))
-    observer.observe(heading);
 })();

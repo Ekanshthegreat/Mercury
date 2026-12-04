@@ -5,200 +5,31 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Mercury is an open-source C++20 matching engine, durable TCP gateway and reproducible execution lab."
+      content="An open-source matching engine and execution simulator written in C++20."
     />
-    <meta name="theme-color" content="#11151e" />
-    <title>Mercury — C++20 matching engine</title>
+    <title>Mercury — a matching engine written in C++</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="site.css" />
-    <script src="traces.js" defer></script>
-    <script src="site.js" defer></script>
   </head>
   <body>
-    <header class="site-nav">
-      <a href="./" class="wordmark"
-        ><svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M5 25V7L16 18 27 7V25M5 17L16 28 27 17" /></svg
-        >mercury<span>.</span></a
-      >
-      <nav aria-label="Project navigation">
-        <a href="lab/">Experiment lab</a><a href="docs/">Documentation</a
-        ><a href="https://github.com/Ekanshthegreat/Mercury">GitHub</a>
-      </nav>
-      <a class="nav-button" href="docs/quickstart.html">Build it locally</a>
-    </header>
-    <main>
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">AN OPEN SOURCE C++20 MATCHING ENGINE</p>
-          <h1>A C++20<br /><em>matching engine.</em></h1>
-          <p class="deck">
-            A price–time order book, durable TCP gateway,<br />
-            and repeatable execution experiments.
-          </p>
-          <div class="hero-actions">
-            <a href="docs/quickstart.html" class="button">Build from source</a
-            ><a href="lab/" class="text-link">View experiment results</a>
-          </div>
-          <div class="hero-tags">
-            <span>C++20</span><span>Price–time priority</span
-            ><span>Deterministic replay</span>
-          </div>
-        </div>
-        <figure class="execution-field">
-          <svg
-            id="market-field"
-            viewBox="0 0 820 680"
-            role="img"
-            aria-label="Recorded cumulative fills for five execution strategies"
-          ></svg>
-          <figcaption>
-            <div class="trace-caption">
-              <span>BASELINE / SEED 1000007</span
-              ><span id="trace-readout"></span>
-            </div>
-            <div
-              class="trace-policies"
-              role="group"
-              aria-label="Highlighted strategy"
-            ></div>
-            <label class="hero-time"
-              >TIME<input
-                type="range"
-                id="hero-time"
-                min="0"
-                max="60"
-                step="0.1"
-                value="30"
-                aria-label="Recorded execution time"
-              /><output id="hero-clock">30.0s</output></label
-            >
-          </figcaption>
-        </figure>
-        <div class="hero-bottom">
-          <span>Cumulative fills from the committed reference run.</span
-          ><a href="docs/architecture.html">Architecture</a>
-        </div>
-      </section>
-      <section class="anatomy">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">DATA STRUCTURES</p>
-            <h2>The order book.</h2>
-          </div>
-          <p>
-            Sorted price levels, FIFO order queues,<br />and an ID index for
-            cancellation.
-          </p>
-        </div>
-        <div class="book-anatomy">
-          <div class="anatomy-code">
-            <span class="code-label">ORDER_BOOK / C++20</span>
-            <pre><code><span class="syntax">std::map</span>&lt;Price, Level&gt; prices;
-
-<span class="syntax">std::list</span>&lt;Order&gt; fifo;
-
-<span class="syntax">std::unordered_map</span>&lt;OrderId,
-                   OrderLocation&gt; index;</code></pre>
-            <a
-              href="https://github.com/Ekanshthegreat/Mercury/blob/main/engine/book/order_book.hpp"
-              class="text-link"
-              >Read the implementation</a
-            >
-          </div>
-          <div
-            class="queue-diagram"
-            aria-label="Illustration of price levels and FIFO order queues"
+    <main class="project-cover">
+      <img class="cover-landscape" src="landscape.svg" alt="" />
+      <header class="cover-header">
+        <a href="./" class="cover-name">mercury</a
+        ><a href="lab/">Experiments</a>
+      </header>
+      <section class="cover-content">
+        <h1>a matching engine<br />written in C++</h1>
+        <nav aria-label="Project links">
+          <a
+            class="cover-button"
+            href="https://github.com/Ekanshthegreat/Mercury"
+            >VIEW GITHUB</a
+          ><a class="cover-button cover-button-secondary" href="docs/"
+            >READ DOCS</a
           >
-            <p>PRICE LEVELS <span>ARRIVAL ORDER</span></p>
-            <div>
-              <b>101</b><i class="order">A</i><i class="order">B</i
-              ><i class="order muted">C</i>
-            </div>
-            <div>
-              <b>100</b><i class="order">D</i><i class="order muted">E</i>
-            </div>
-            <div>
-              <b>99</b><i class="order">F</i><i class="order">G</i
-              ><i class="order muted">H</i><i class="order muted">I</i>
-            </div>
-            <small>ILLUSTRATIVE QUEUES · INTEGER PRICE TICKS</small>
-          </div>
-        </div>
-      </section>
-      <section class="engine-path">
-        <p class="eyebrow">COMMAND PROCESSING</p>
-        <div class="path-row">
-          <a href="docs/gateway.html"
-            ><h3>Protocol parser</h3>
-            <p>Validate a framed TCP command before it reaches the book.</p>
-            <span>TCP gateway</span></a
-          ><a href="docs/gateway.html"
-            ><h3>Write-ahead log</h3>
-            <p>Persist accepted commands before applying state changes.</p>
-            <span>Durable command path</span></a
-          ><a href="docs/architecture.html"
-            ><h3>Matching</h3>
-            <p>Match by price, then by arrival time within the price level.</p>
-            <span>Price–time priority</span></a
-          ><a href="docs/experiments.html"
-            ><h3>Fill accounting</h3>
-            <p>Retain price, quantity and fees for each executed fill.</p>
-            <span>Reproducible evidence</span></a
-          >
-        </div>
-      </section>
-      <section class="lab-section">
-        <div>
-          <p class="eyebrow">EXECUTION EXPERIMENTS</p>
-          <h2>Compare execution policies.</h2>
-          <p class="section-deck">
-            Replay one external event tape through five isolated books. Inspect
-            per-fill records, paired costs, and the run configuration.
-          </p>
-          <a class="button" href="lab/">Open the experiment lab</a>
-        </div>
-        <div class="lab-visual">
-          <div class="lab-visual-top">
-            <span>EXPERIMENT MANIFEST</span><span>v0.3.0</span>
-          </div>
-          <div class="lab-line">
-            <span>Market input</span><b>Frozen event tape</b>
-          </div>
-          <div class="lab-line">
-            <span>Strategies</span><b>5 isolated books</b>
-          </div>
-          <div class="lab-line">
-            <span>Evaluation</span><b>128 seeds / regime</b>
-          </div>
-          <div class="lab-line">
-            <span>Export</span><b>Fills · Costs · Configuration</b>
-          </div>
-          <p>
-            CPU experiments · Synthetic data<br />No live trading or GPU speedup
-            claimed.
-          </p>
-        </div>
-      </section>
-      <section class="source-start">
-        <div>
-          <p class="eyebrow">BUILD AND TEST</p>
-          <h2>Run it locally.</h2>
-          <p>CMake 3.21+, a C++20 compiler, and Python 3.10+.</p>
-          <a class="text-link" href="docs/quickstart.html"
-            >Build instructions</a
-          >
-        </div>
-        <pre><code>cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 4
-ctest --test-dir build --output-on-failure</code></pre>
+        </nav>
       </section>
     </main>
-    <footer>
-      <a href="./" class="wordmark">mercury.</a
-      ><span>Built by Ekansh Chawla · MIT</span
-      ><a href="docs/performance.html">Performance notes</a
-      ><a href="https://github.com/Ekanshthegreat/Mercury">GitHub</a>
-    </footer>
   </body>
 </html>

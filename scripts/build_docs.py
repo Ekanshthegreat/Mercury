@@ -47,19 +47,37 @@ def rewrite_link(match):
     return f'{attr}="{html.escape(link, quote=True)}"'
 
 
-def diagram():
-    steps = ([('Command', 'Typed tasks from a constrained parser. Zod checks each plan before the fleet changes.'),
-              ('Fleet engine', 'Pure state transitions advance simulated time. A* checks routes and robot clearance.'),
-              ('Record & render', 'Zustand stores live state. React and Three.js render it. Recorded snapshots power replay.'),
-              ('ROS 2 bridge', 'The separate ROS runtime sends Nav2 actions over a bridge. The local simulator does not drive hardware.')]
-             if NODE else
-             [('Input', 'A TCP command or an external event tape enters through a validation boundary.'),
-              ('Order book', 'Sorted price levels, FIFO queues and an ID index determine each exact fill.'),
-              ('Execution', 'Policies observe current state. Independent books receive the same external events.'),
-              ('Evidence', 'Per-fill accounting becomes CSV exports, paired statistics and the experiment report.')])
-    buttons = ''.join(f'<button data-step="{i}" aria-pressed="{str(i == 0).lower()}"><span>{html.escape(title)}</span><svg viewBox="0 0 100 50" aria-hidden="true"><path d="M5 35H28V15H50V35H72V15H95"/><circle cx="50" cy="35" r="4"/></svg></button>' for i, (title, _) in enumerate(steps))
-    data = html.escape(json.dumps([description for _, description in steps]), quote=True)
-    return f'<section class="architecture-map" aria-label="Interactive architecture"><div class="architecture-steps">{buttons}</div><p id="step-description" data-descriptions="{data}">{steps[0][1]}</p></section>'
+def architecture_diagram():
+    import textwrap
+    if NODE:
+        nodes = [('input','Command form',20,105), ('parser','Parser + Zod',220,105),
+                 ('engine','Fleet state machine',420,105), ('planner','A* planner',220,240),
+                 ('store','Zustand store',620,105), ('view','2D / 3D views',820,30),
+                 ('storage','Browser snapshot',820,160), ('record','Recorded frames',620,285),
+                 ('replay','Replay',820,285)]
+        edges = [('input','parser'),('parser','engine'),('planner','engine'),('engine','store'),
+                 ('store','view'),('store','storage'),('engine','record'),('record','replay')]
+    else:
+        nodes = [('search','Parameter search',20,35),('params','Parameters + seed',220,35),
+                 ('generator','Market generator',420,35),('tape','Event tape',620,35),
+                 ('policy','Execution policy',420,175),('book','Replay + order book',620,175),
+                 ('fills','Individual fills',620,315),('stats','Statistics',420,315),
+                 ('export','CSV + report',220,315)]
+        edges = [('search','params'),('params','generator'),('generator','tape'),('tape','book'),
+                 ('policy','book'),('book','fills'),('fills','stats'),('stats','export')]
+    positions = {key:(x,y) for key,_,x,y in nodes}
+    svg = ['<figure class="source-diagram"><svg viewBox="0 0 1020 410" role="img" aria-label="Software architecture data flow"><defs><marker id="flow-tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#7e8797"/></marker></defs>']
+    for source,target in edges:
+        x1,y1=positions[source];x2,y2=positions[target]
+        if x2 > x1: x1+=170; y1+=28; y2+=28
+        elif x2 < x1: y1+=28; x2+=170; y2+=28
+        else: x1+=85; x2+=85; y1+=56
+        svg.append(f'<path d="M{x1} {y1}L{x2} {y2}" fill="none" stroke="#7e8797" marker-end="url(#flow-tip)"/>')
+    for _,label,x,y in nodes:
+        svg.append(f'<rect x="{x}" y="{y}" width="170" height="56" rx="5" fill="#f5f6f8" stroke="#b7bfcb"/>')
+        for i,line in enumerate(textwrap.wrap(label,22)):
+            svg.append(f'<text x="{x+85}" y="{y+33+i*16}" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#28303e">{html.escape(line)}</text>')
+    return ''.join(svg)+'</svg></figure>'
 
 
 def build(output):
@@ -73,8 +91,8 @@ def build(output):
         md = markdown.Markdown(extensions=['fenced_code', 'tables', 'toc', 'sane_lists'])
         body = md.convert((ROOT / source).read_text())
         body = re.sub(r'(href|src)="([^"]+)"', rewrite_link, body)
-        if slug in ['index', 'architecture']:
-            body = re.sub(r'(</h1>)', r'\1' + diagram(), body, count=1)
+        if slug == 'architecture':
+            body = re.sub(r'<pre><code class="language-mermaid">.*?</code></pre>', architecture_diagram(), body, count=1, flags=re.S)
         body = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>', r'<details class="diagram-source"><summary>Diagram source</summary><pre><code>\1</code></pre></details>', body, flags=re.S)
         for section in re.split(r'(?=<h[123] id=)', body):
             heading = re.search(r'<h[123] id="([^"]+)">(.*?)</h[123]>', section)
@@ -89,10 +107,10 @@ def build(output):
         body, toc = rendered[slug]
         previous = f'<a href="{PAGES[number-1][0]}.html"><small>Previous</small>{PAGES[number-1][1]}</a>' if number else '<span></span>'
         following = f'<a href="{PAGES[number+1][0]}.html"><small>Next</small>{PAGES[number+1][1]}</a>' if number+1 < len(PAGES) else '<span></span>'
-        page = f'''<!doctype html><html lang="en" data-project="{'node' if NODE else 'mercury'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{NAME} engineering handbook: architecture, setup and reproducible examples."><title>{title} · {NAME} handbook</title><link rel="stylesheet" href="docs.css"><script src="docs.js" defer></script></head><body>
-<a class="skip-link" href="#article">Skip to content</a><header class="docs-header"><a class="docs-brand" href="../">{NAME.lower()}<span>.</span></a><span class="handbook-label">ENGINEERING HANDBOOK</span><nav><a href="../">Website</a><a href="{SOURCE}">GitHub</a><button id="theme-toggle" aria-label="Toggle color theme">◐</button><button id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Contents</button></nav></header>
-<aside id="sidebar"><label class="search-box"><span>Search the handbook</span><input id="docs-search" type="search" placeholder="Find a concept or command…" autocomplete="off"></label><div id="search-results" hidden role="region" aria-label="Search results" aria-live="polite"></div><nav aria-label="Documentation">{sidebar}</nav><a class="sidebar-source" href="{SOURCE}/tree/main">Browse the source</a></aside>
-<div class="docs-layout"><main id="article" tabindex="-1"><div class="doc-eyebrow">{NAME.upper()} / {title.upper()}</div><article>{body}</article><div class="doc-bottom"><a href="{SOURCE}/blob/main/{source}">View this page on GitHub</a><span>MIT licensed source</span></div><nav class="page-turn" aria-label="Chapter navigation">{previous}{following}</nav></main><aside class="on-this-page"><p>ON THIS PAGE</p>{toc}</aside></div><div id="copy-status" role="status" aria-live="polite"></div><script type="application/json" id="search-index">{search_json}</script></body></html>'''
+        page = f'''<!doctype html><html lang="en" data-project="{'node' if NODE else 'mercury'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{NAME} documentation: setup, architecture and source reference."><title>{title} · {NAME} documentation</title><link rel="stylesheet" href="docs.css"><script src="docs.js" defer></script></head><body>
+<a class="skip-link" href="#article">Skip to content</a><header class="docs-header"><a class="docs-brand" href="../">{NAME.lower()}<span>.</span></a><span class="handbook-label">Documentation</span><nav><a href="../">Website</a><a href="{SOURCE}">GitHub</a><button id="theme-toggle" aria-label="Toggle color theme">◐</button><button id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Contents</button></nav></header>
+<aside id="sidebar"><label class="search-box"><span>Search the handbook</span><input id="docs-search" type="search" aria-label="Search documentation" placeholder="Find a concept or command…" autocomplete="off"></label><div id="search-results" hidden role="region" aria-label="Search results" aria-live="polite"></div><nav aria-label="Documentation">{sidebar}</nav><a class="sidebar-source" href="{SOURCE}/tree/main">Browse the source</a></aside>
+<div class="docs-layout"><main id="article" tabindex="-1"><article>{body}</article><div class="doc-bottom"><a href="{SOURCE}/blob/main/{source}">View this page on GitHub</a><span>MIT licensed source</span></div><nav class="page-turn" aria-label="Chapter navigation">{previous}{following}</nav></main></div><div id="copy-status" role="status" aria-live="polite"></div><script type="application/json" id="search-index">{search_json}</script></body></html>'''
         (output / (slug + '.html')).write_text(page)
     print(f'{NAME}: built {len(PAGES)} handbook pages in {output}')
 
