@@ -1,4 +1,4 @@
-# Inside Mercury.
+# Mercury
 
 Mercury is a C++20 order book, TCP gateway and execution simulator. Start with a command, follow the exact fills, then inspect the evidence the system saves.
 

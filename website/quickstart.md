@@ -1,4 +1,4 @@
-# Your first order.
+# Build and run Mercury
 
 You need a C++20 compiler, CMake 3.21 or newer, and Python 3.10 or newer. The core build uses the standard library and system socket APIs on Linux or macOS.
 

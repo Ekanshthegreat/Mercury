@@ -8,7 +8,7 @@
       content="Mercury is an open-source C++20 matching engine, durable TCP gateway and reproducible execution lab."
     />
     <meta name="theme-color" content="#11151e" />
-    <title>Mercury — Inside the order book</title>
+    <title>Mercury — C++20 matching engine</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="site.css" />
     <script src="traces.js" defer></script>
@@ -31,14 +31,14 @@
       <section class="hero">
         <div class="hero-copy">
           <p class="eyebrow">AN OPEN SOURCE C++20 MATCHING ENGINE</p>
-          <h1>Inside the<br /><em>order book.</em></h1>
+          <h1>A C++20<br /><em>matching engine.</em></h1>
           <p class="deck">
-            Every order has a place.<br />Every fill has a reason.<br />Follow
-            the system from command to execution.
+            A price–time order book, durable TCP gateway,<br />
+            and repeatable execution experiments.
           </p>
           <div class="hero-actions">
-            <a href="docs/quickstart.html" class="button">Start building</a
-            ><a href="lab/" class="text-link">Explore the execution lab</a>
+            <a href="docs/quickstart.html" class="button">Build from source</a
+            ><a href="lab/" class="text-link">View experiment results</a>
           </div>
           <div class="hero-tags">
             <span>C++20</span><span>Price–time priority</span
@@ -76,19 +76,19 @@
           </figcaption>
         </figure>
         <div class="hero-bottom">
-          <span>Real exported fills. Synthetic market data.</span
-          ><a href="docs/architecture.html">Meet the engine</a>
+          <span>Cumulative fills from the committed reference run.</span
+          ><a href="docs/architecture.html">Architecture</a>
         </div>
       </section>
       <section class="anatomy">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">THE STRUCTURE UNDER THE SURFACE</p>
-            <h2>Price. Time.<br /><em>Every single fill.</em></h2>
+            <p class="eyebrow">DATA STRUCTURES</p>
+            <h2>The order book.</h2>
           </div>
           <p>
-            A sorted map finds the price.<br />A queue preserves the order.<br />An
-            index makes cancellation direct.
+            Sorted price levels, FIFO order queues,<br />and an ID index for
+            cancellation.
           </p>
         </div>
         <div class="book-anatomy">
@@ -127,38 +127,34 @@
         </div>
       </section>
       <section class="engine-path">
-        <p class="eyebrow">FOLLOW A COMMAND</p>
+        <p class="eyebrow">COMMAND PROCESSING</p>
         <div class="path-row">
           <a href="docs/gateway.html"
-            ><span class="path-icon">01</span>
-            <h3>Validate.</h3>
-            <p>Parse the command.<br />Check the contract.</p>
+            ><h3>Protocol parser</h3>
+            <p>Validate a framed TCP command before it reaches the book.</p>
             <span>TCP gateway</span></a
           ><a href="docs/gateway.html"
-            ><span class="path-icon">02</span>
-            <h3>Record.</h3>
-            <p>Journal before mutation.<br />Rebuild after restart.</p>
+            ><h3>Write-ahead log</h3>
+            <p>Persist accepted commands before applying state changes.</p>
             <span>Durable command path</span></a
           ><a href="docs/architecture.html"
-            ><span class="path-icon">03</span>
-            <h3>Match.</h3>
-            <p>Better price first.<br />Then the earlier order.</p>
+            ><h3>Matching</h3>
+            <p>Match by price, then by arrival time within the price level.</p>
             <span>Price–time priority</span></a
           ><a href="docs/experiments.html"
-            ><span class="path-icon">04</span>
-            <h3>Account.</h3>
-            <p>Keep every fill.<br />Reconcile every share.</p>
+            ><h3>Fill accounting</h3>
+            <p>Retain price, quantity and fees for each executed fill.</p>
             <span>Reproducible evidence</span></a
           >
         </div>
       </section>
       <section class="lab-section">
         <div>
-          <p class="eyebrow">A LAB YOU CAN INSPECT</p>
-          <h2>Same market.<br /><em>Different decisions.</em></h2>
+          <p class="eyebrow">EXECUTION EXPERIMENTS</p>
+          <h2>Compare execution policies.</h2>
           <p class="section-deck">
-            Five strategies. Shared external events.<br />Isolated books.
-            Nothing hidden in a headline number.
+            Replay one external event tape through five isolated books. Inspect
+            per-fill records, paired costs, and the run configuration.
           </p>
           <a class="button" href="lab/">Open the experiment lab</a>
         </div>
@@ -184,15 +180,18 @@
           </p>
         </div>
       </section>
-      <section class="closing">
-        <p class="eyebrow">TAKE THE SYSTEM APART</p>
-        <h2>Good systems<br /><em>leave a clear trace.</em></h2>
+      <section class="source-start">
         <div>
-          <a class="button" href="docs/">Open the handbook</a
-          ><a class="text-link" href="https://github.com/Ekanshthegreat/Mercury"
-            >Explore the source</a
+          <p class="eyebrow">BUILD AND TEST</p>
+          <h2>Run it locally.</h2>
+          <p>CMake 3.21+, a C++20 compiler, and Python 3.10+.</p>
+          <a class="text-link" href="docs/quickstart.html"
+            >Build instructions</a
           >
         </div>
+        <pre><code>cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 4
+ctest --test-dir build --output-on-failure</code></pre>
       </section>
     </main>
     <footer>
