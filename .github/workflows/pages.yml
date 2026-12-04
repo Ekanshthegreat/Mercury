@@ -23,12 +23,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - name: Prepare self-contained reference report
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build website and engineering handbook
         run: |
-          mkdir -p site
-          cp -R examples/reference/. site/
-          cp site/report.html site/index.html
-          touch site/.nojekyll
+          python3 -m pip install -r website/requirements.txt
+          python3 scripts/build_site.py --out site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

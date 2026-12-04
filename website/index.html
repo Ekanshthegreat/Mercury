@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Mercury is an open-source C++20 matching engine, durable TCP gateway and reproducible execution lab."
+    />
+    <meta name="theme-color" content="#11151e" />
+    <title>Mercury — Inside the order book</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site.css" />
+    <script src="traces.js" defer></script>
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <header class="site-nav">
+      <a href="./" class="wordmark"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M5 25V7L16 18 27 7V25M5 17L16 28 27 17" /></svg
+        >mercury<span>.</span></a
+      >
+      <nav aria-label="Project navigation">
+        <a href="lab/">Experiment lab</a><a href="docs/">Documentation</a
+        ><a href="https://github.com/Ekanshthegreat/Mercury">GitHub</a>
+      </nav>
+      <a class="nav-button" href="docs/quickstart.html">Build it locally</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">AN OPEN SOURCE C++20 MATCHING ENGINE</p>
+          <h1>Inside the<br /><em>order book.</em></h1>
+          <p class="deck">
+            Every order has a place.<br />Every fill has a reason.<br />Follow
+            the system from command to execution.
+          </p>
+          <div class="hero-actions">
+            <a href="docs/quickstart.html" class="button">Start building</a
+            ><a href="lab/" class="text-link">Explore the execution lab</a>
+          </div>
+          <div class="hero-tags">
+            <span>C++20</span><span>Price–time priority</span
+            ><span>Deterministic replay</span>
+          </div>
+        </div>
+        <figure class="execution-field">
+          <svg
+            id="market-field"
+            viewBox="0 0 820 680"
+            role="img"
+            aria-label="Recorded cumulative fills for five execution strategies"
+          ></svg>
+          <figcaption>
+            <div class="trace-caption">
+              <span>BASELINE / SEED 1000007</span
+              ><span id="trace-readout"></span>
+            </div>
+            <div
+              class="trace-policies"
+              role="group"
+              aria-label="Highlighted strategy"
+            ></div>
+            <label class="hero-time"
+              >TIME<input
+                type="range"
+                id="hero-time"
+                min="0"
+                max="60"
+                step="0.1"
+                value="30"
+                aria-label="Recorded execution time"
+              /><output id="hero-clock">30.0s</output></label
+            >
+          </figcaption>
+        </figure>
+        <div class="hero-bottom">
+          <span>Real exported fills. Synthetic market data.</span
+          ><a href="docs/architecture.html">Meet the engine</a>
+        </div>
+      </section>
+      <section class="anatomy">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">THE STRUCTURE UNDER THE SURFACE</p>
+            <h2>Price. Time.<br /><em>Every single fill.</em></h2>
+          </div>
+          <p>
+            A sorted map finds the price.<br />A queue preserves the order.<br />An
+            index makes cancellation direct.
+          </p>
+        </div>
+        <div class="book-anatomy">
+          <div class="anatomy-code">
+            <span class="code-label">ORDER_BOOK / C++20</span>
+            <pre><code><span class="syntax">std::map</span>&lt;Price, Level&gt; prices;
+
+<span class="syntax">std::list</span>&lt;Order&gt; fifo;
+
+<span class="syntax">std::unordered_map</span>&lt;OrderId,
+                   OrderLocation&gt; index;</code></pre>
+            <a
+              href="https://github.com/Ekanshthegreat/Mercury/blob/main/engine/book/order_book.hpp"
+              class="text-link"
+              >Read the implementation</a
+            >
+          </div>
+          <div
+            class="queue-diagram"
+            aria-label="Illustration of price levels and FIFO order queues"
+          >
+            <p>PRICE LEVELS <span>ARRIVAL ORDER</span></p>
+            <div>
+              <b>101</b><i class="order">A</i><i class="order">B</i
+              ><i class="order muted">C</i>
+            </div>
+            <div>
+              <b>100</b><i class="order">D</i><i class="order muted">E</i>
+            </div>
+            <div>
+              <b>99</b><i class="order">F</i><i class="order">G</i
+              ><i class="order muted">H</i><i class="order muted">I</i>
+            </div>
+            <small>ILLUSTRATIVE QUEUES · INTEGER PRICE TICKS</small>
+          </div>
+        </div>
+      </section>
+      <section class="engine-path">
+        <p class="eyebrow">FOLLOW A COMMAND</p>
+        <div class="path-row">
+          <a href="docs/gateway.html"
+            ><span class="path-icon">01</span>
+            <h3>Validate.</h3>
+            <p>Parse the command.<br />Check the contract.</p>
+            <span>TCP gateway</span></a
+          ><a href="docs/gateway.html"
+            ><span class="path-icon">02</span>
+            <h3>Record.</h3>
+            <p>Journal before mutation.<br />Rebuild after restart.</p>
+            <span>Durable command path</span></a
+          ><a href="docs/architecture.html"
+            ><span class="path-icon">03</span>
+            <h3>Match.</h3>
+            <p>Better price first.<br />Then the earlier order.</p>
+            <span>Price–time priority</span></a
+          ><a href="docs/experiments.html"
+            ><span class="path-icon">04</span>
+            <h3>Account.</h3>
+            <p>Keep every fill.<br />Reconcile every share.</p>
+            <span>Reproducible evidence</span></a
+          >
+        </div>
+      </section>
+      <section class="lab-section">
+        <div>
+          <p class="eyebrow">A LAB YOU CAN INSPECT</p>
+          <h2>Same market.<br /><em>Different decisions.</em></h2>
+          <p class="section-deck">
+            Five strategies. Shared external events.<br />Isolated books.
+            Nothing hidden in a headline number.
+          </p>
+          <a class="button" href="lab/">Open the experiment lab</a>
+        </div>
+        <div class="lab-visual">
+          <div class="lab-visual-top">
+            <span>EXPERIMENT MANIFEST</span><span>v0.3.0</span>
+          </div>
+          <div class="lab-line">
+            <span>Market input</span><b>Frozen event tape</b>
+          </div>
+          <div class="lab-line">
+            <span>Strategies</span><b>5 isolated books</b>
+          </div>
+          <div class="lab-line">
+            <span>Evaluation</span><b>128 seeds / regime</b>
+          </div>
+          <div class="lab-line">
+            <span>Export</span><b>Fills · Costs · Configuration</b>
+          </div>
+          <p>
+            CPU experiments · Synthetic data<br />No live trading or GPU speedup
+            claimed.
+          </p>
+        </div>
+      </section>
+      <section class="closing">
+        <p class="eyebrow">TAKE THE SYSTEM APART</p>
+        <h2>Good systems<br /><em>leave a clear trace.</em></h2>
+        <div>
+          <a class="button" href="docs/">Open the handbook</a
+          ><a class="text-link" href="https://github.com/Ekanshthegreat/Mercury"
+            >Explore the source</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="./" class="wordmark">mercury.</a
+      ><span>Built by Ekansh Chawla · MIT</span
+      ><a href="docs/performance.html">Performance notes</a
+      ><a href="https://github.com/Ekanshthegreat/Mercury">GitHub</a>
+    </footer>
+  </body>
+</html>

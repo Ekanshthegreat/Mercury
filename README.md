@@ -5,8 +5,9 @@
 A C++20 matching engine and simulator for comparing how orders get filled.
 It includes a TCP server, crash recovery, repeatable experiments and latency benchmarks.
 
+[Website](https://ekanshthegreat.github.io/Mercury/) · [Handbook](https://ekanshthegreat.github.io/Mercury/docs/) ·
 [Performance](docs/PERFORMANCE.md) · [TCP protocol](docs/GATEWAY.md) ·
-[Source walkthrough](docs/ARCHITECTURE.md) · [Experiment results](https://ekanshthegreat.github.io/Mercury/)
+[Source walkthrough](docs/ARCHITECTURE.md) · [Experiment results](https://ekanshthegreat.github.io/Mercury/lab/)
 
 ## Run it
 
@@ -90,3 +91,16 @@ CI checks Release and address/undefined-behavior sanitizer builds on Linux and
 macOS, along with TCP integration and saved-result checks.
 
 [MIT license](LICENSE)
+
+## Build the website
+
+```sh
+python3 -m pip install -r website/requirements.txt
+python3 scripts/build_site.py --out site
+python3 scripts/check_site.py site
+python3 -m http.server --directory site 4187
+```
+
+The landing graphic reads fills from the committed reference export. The handbook
+renders repository guides, and `/lab/` contains the full reference report. Existing
+report and raw-data URLs remain available. GitHub Pages publishes after CI passes.

@@ -38,6 +38,12 @@ jobs:
         run: |
           ./build/mercury_experiment stress --out results/ci --runs 128 --candidates 32 --training-runs 32 --workers 4
           python3 scripts/report.py results/ci
+      - name: Build and check the public website
+        if: matrix.os == 'ubuntu-latest' && matrix.build_type == 'Release'
+        run: |
+          python3 -m pip install -r website/requirements.txt
+          python3 scripts/build_site.py --out site
+          python3 scripts/check_site.py site
       - uses: actions/upload-artifact@v4
         if: matrix.build_type == 'Release'
         with:
