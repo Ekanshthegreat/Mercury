@@ -101,6 +101,7 @@ python3 scripts/check_site.py site
 python3 -m http.server --directory site 4187
 ```
 
-The homepage links to the source and documentation. The documentation renders
+The homepage draws cumulative depth from the baseline configuration and links
+to the source and documentation. The documentation renders
 repository guides, and `/lab/` contains the full reference report. Existing
 report and raw-data URLs remain available. GitHub Pages publishes after CI passes.

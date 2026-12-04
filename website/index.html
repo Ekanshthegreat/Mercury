@@ -5,31 +5,47 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="An open-source matching engine and execution simulator written in C++20."
+      content="Mercury: a C++20 matching engine, durable TCP gateway and execution simulator."
     />
-    <title>Mercury — a matching engine written in C++</title>
+    <meta name="theme-color" content="#111214" />
+    <title>Mercury — Matching engine & execution simulator</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="site.css" />
   </head>
   <body>
-    <main class="project-cover">
-      <img class="cover-landscape" src="landscape.svg" alt="" />
-      <header class="cover-header">
-        <a href="./" class="cover-name">mercury</a
+    <main class="mercury-cover">
+      <header class="mercury-masthead">
+        <a href="./" aria-label="Mercury home"
+          ><svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 26V8L16 22 29 8V26M3 3L16 17 29 3" /></svg
+          ><span>MERCURY</span></a
         ><a href="lab/">Experiments</a>
       </header>
-      <section class="cover-content">
-        <h1>a matching engine<br />written in C++</h1>
+      <figure class="book-sculpture">
+        <img
+          src="book.svg"
+          alt="Cumulative depth of the baseline initial order book, with ten price levels on each side"
+        />
+        <figcaption>BASELINE BOOK / CUMULATIVE DEPTH</figcaption>
+      </figure>
+      <section class="mercury-intro">
+        <h1>Mercury</h1>
+        <p>A C++20 matching engine<br />and execution simulator.</p>
         <nav aria-label="Project links">
           <a
-            class="cover-button"
+            class="source-link"
             href="https://github.com/Ekanshthegreat/Mercury"
-            >VIEW GITHUB</a
-          ><a class="cover-button cover-button-secondary" href="docs/"
-            >READ DOCS</a
-          >
+            >Source code</a
+          ><a href="docs/">Documentation</a>
         </nav>
       </section>
+      <footer class="mercury-colophon">
+        <a href="docs/architecture.html">Price–time priority</a
+        ><span>TCP / Journal / Replay</span
+        ><a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE"
+          >MIT license</a
+        >
+      </footer>
     </main>
   </body>
 </html>

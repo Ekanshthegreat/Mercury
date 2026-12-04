@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Package the project site, existing reports, and source-derived handbook."""
 import argparse
+import json
 import shutil
 from pathlib import Path
 from build_docs import build as build_docs
+from book_illustration import draw_book
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
-    for name in ['index.html', 'site.css', 'mark.svg', 'landscape.svg']:
+    for name in ['index.html', 'site.css', 'mark.svg']:
         shutil.copyfile(ROOT / 'website' / name, out / name)
     reference = ROOT / 'examples/reference'
+    config = json.loads((reference / 'manifest.json').read_text())['regimes']['baseline']
+    (out / 'book.svg').write_text(draw_book(config))
     shutil.copytree(reference, out / 'lab', dirs_exist_ok=True)
     lab = (reference / 'report.html').read_text().replace(
         '<nav aria-label="Project documentation">',
