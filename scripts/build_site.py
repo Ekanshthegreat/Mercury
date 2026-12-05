@@ -16,7 +16,10 @@ def build(out):
         shutil.copyfile(ROOT / 'website' / name, out / name)
     reference = ROOT / 'examples/reference'
     config = json.loads((reference / 'manifest.json').read_text())['regimes']['baseline']
-    (out / 'book.svg').write_text(draw_book(config))
+    illustration = draw_book(config)
+    (out / 'book.svg').write_text(illustration)
+    index = (out / 'index.html').read_text().replace('<!-- BOOK_GRAPHIC -->', illustration)
+    (out / 'index.html').write_text(index)
     shutil.copytree(reference, out / 'lab', dirs_exist_ok=True)
     lab = (reference / 'report.html').read_text().replace(
         '<nav aria-label="Project documentation">',

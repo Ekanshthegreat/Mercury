@@ -104,7 +104,7 @@ body {
   z-index: 0;
   pointer-events: none;
 }
-.book-sculpture img {
+.book-sculpture > svg {
   position: absolute;
   left: 20%;
   top: 0;
@@ -143,7 +143,7 @@ body {
   outline-offset: 6px;
 }
 @media (max-width: 1050px) {
-  .book-sculpture img {
+  .book-sculpture > svg {
     width: 105%;
     left: 10%;
     opacity: 0.65;
@@ -202,7 +202,7 @@ body {
   .mercury-cover {
     min-height: max(100svh, 820px);
   }
-  .book-sculpture img {
+  .book-sculpture > svg {
     width: 760px;
     height: 510px;
     left: calc(50% - 390px);
@@ -226,4 +226,23 @@ body {
   .mercury-colophon > span {
     display: none;
   }
+}
+
+.depth-level {
+  transition: filter 0.18s ease;
+}
+.depth-level:hover {
+  filter: brightness(1.45);
+}
+.depth-level:hover > path {
+  stroke-opacity: 0.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .depth-level {
+    transition: none;
+  }
+}
+
+.book-sculpture > svg {
+  pointer-events: auto;
 }
