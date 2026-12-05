@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
-    for name in ['index.html', 'site.css', 'mark.svg']:
+    for name in ['index.html', 'site.css', 'mark.svg', 'depth.js']:
         shutil.copyfile(ROOT / 'website' / name, out / name)
     reference = ROOT / 'examples/reference'
     config = json.loads((reference / 'manifest.json').read_text())['regimes']['baseline']

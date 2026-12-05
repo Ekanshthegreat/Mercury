@@ -203,11 +203,11 @@ body {
     min-height: max(100svh, 820px);
   }
   .book-sculpture > svg {
-    width: 760px;
-    height: 510px;
-    left: calc(50% - 390px);
+    width: 540px;
+    height: 430px;
+    left: calc(50% - 270px);
     top: auto;
-    bottom: 20px;
+    bottom: 85px;
     opacity: 0.85;
   }
   .book-sculpture figcaption {
@@ -245,4 +245,19 @@ body {
 
 .book-sculpture > svg {
   pointer-events: auto;
+}
+
+@media (min-width: 651px) {
+  .book-sculpture > svg {
+    transform-origin: 55% 60%;
+    transform: perspective(1600px) rotateX(calc(4deg + var(--depth-x, 0deg)))
+      rotateY(calc(-6deg + var(--depth-y, 0deg)));
+    transition: transform 0.4s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-sculpture > svg {
+    transform: none;
+    transition: none;
+  }
 }
