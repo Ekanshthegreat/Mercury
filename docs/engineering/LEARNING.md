@@ -80,3 +80,26 @@ can be noise rather than an optimization.
 Next reading: `order_book.cpp`, its unit/reference tests, `session.cpp`, then
 `journal.cpp`. Before memory pools or ring buffers, explain their capacity,
 ownership, failure and measurement contracts.
+
+## Exception safety: insertion is a small transaction
+
+Resting an order touches a price map, a FIFO list and an ID index. Each can
+allocate. Updating a volume total first is unsafe: a later `bad_alloc` can leave
+volume without an order, or an order without an index entry.
+
+`rest()` now creates the level, appends its order, then inserts the index entry.
+If the index fails, it removes the appended order. If this call created a level,
+any insertion failure removes that now-empty level too. Only after all allocating
+operations succeed are side/level totals increased. Cleanup uses iterator erase
+and list pop, which need no fresh allocation for these value types.
+
+The separate allocation test executable replaces ordinary global `new` only in
+that binary. It fails allocation 0, then 1, and so on until insertion succeeds;
+it checks the real book after each exception and tries another insertion.
+The engine's production allocator is untouched. This verifies insertion rollback,
+not a whole aggressive submission: matching may already have changed resting
+orders before a later result-vector or remainder allocation fails.
+
+**Exercise:** if three passive orders have already traded before storing the
+fourth trade throws, what would you need to promise atomic submission? Compare
+preallocation with an undo log, including their capacity and latency costs.

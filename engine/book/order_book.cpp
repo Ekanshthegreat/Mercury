@@ -254,20 +254,28 @@ void OrderBook::rest(Order order) {
     order.in_book = true;
     order.remaining = order.remaining > 0 ? order.remaining : order.quantity;
 
-    (order.side == Side::Buy ? bid_quantity_ : ask_quantity_) += order.remaining;
-    if (order.side == Side::Buy) {
-        LevelState& level = bids_[order.price];
-        level.orders.push_back(order);
+    auto insert = [&](auto& side) {
+        auto [level_it, created] = side.try_emplace(order.price);
+        LevelState& level = level_it->second;
+        try {
+            level.orders.push_back(order);
+            try {
+                order_index_.emplace(order.id,
+                    OrderLocator{order.side, order.price, std::prev(level.orders.end())});
+            } catch (...) {
+                level.orders.pop_back();
+                throw;
+            }
+        } catch (...) {
+            if (created) side.erase(level_it);
+            throw;
+        }
+        // Commit aggregates only after every allocating container operation.
         level.total_quantity += order.remaining;
-        auto it = std::prev(level.orders.end());
-        order_index_[order.id] = OrderLocator{Side::Buy, order.price, it};
-    } else {
-        LevelState& level = asks_[order.price];
-        level.orders.push_back(order);
-        level.total_quantity += order.remaining;
-        auto it = std::prev(level.orders.end());
-        order_index_[order.id] = OrderLocator{Side::Sell, order.price, it};
-    }
+        (order.side == Side::Buy ? bid_quantity_ : ask_quantity_) += order.remaining;
+    };
+    if (order.side == Side::Buy) insert(bids_);
+    else insert(asks_);
 }
 
 void OrderBook::remove_resting(OrderId id) {

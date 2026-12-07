@@ -1,0 +1,70 @@
+#include <cstdlib>
+#include <new>
+
+#include "engine/book/order_book.hpp"
+#include "tests/test_harness.hpp"
+
+namespace {
+thread_local int allocations_left = -1;
+struct FailAllocation {
+    explicit FailAllocation(int after) { allocations_left = after; }
+    ~FailAllocation() { allocations_left = -1; }
+};
+}
+
+// Fault injection belongs to this test executable, never the engine library.
+void* operator new(std::size_t bytes) {
+    if (allocations_left == 0) throw std::bad_alloc();
+    if (allocations_left > 0) --allocations_left;
+    if (void* memory = std::malloc(bytes == 0 ? 1 : bytes)) return memory;
+    throw std::bad_alloc();
+}
+void operator delete(void* memory) noexcept { std::free(memory); }
+void* operator new[](std::size_t bytes) { return ::operator new(bytes); }
+void operator delete[](void* memory) noexcept { ::operator delete(memory); }
+void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
+void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
+
+using namespace mercury;
+
+MERCURY_TEST(failed_resting_insert_leaves_no_partial_order) {
+    for (const Side side : {Side::Buy, Side::Sell}) {
+        // Empty book, new price in a populated book, and an existing FIFO.
+        for (int scenario = 0; scenario < 3; ++scenario) {
+            int failures = 0;
+            bool succeeded = false;
+            for (int allocation = 0; allocation < 12; ++allocation) {
+                OrderBook book;
+                if (scenario != 0) book.submit_limit(side, 90, 7, 0, 1);
+                const Quantity before = book.total_quantity(side);
+                const auto count = book.resting_order_count();
+                const auto best = book.best_price(side);
+                bool failed = false;
+                try {
+                    FailAllocation guard(allocation);
+                    (void)book.submit_limit(side, scenario == 2 ? 90 : 91, 3, 0, 2);
+                } catch (const std::bad_alloc&) {
+                    failed = true;
+                }
+                book.check_invariants();
+                if (!failed) {
+                    MERCURY_CHECK_EQ(book.total_quantity(side), before + 3);
+                    succeeded = true;
+                    break;
+                }
+                ++failures;
+                MERCURY_CHECK_EQ(book.total_quantity(side), before);
+                MERCURY_CHECK_EQ(book.resting_order_count(), count);
+                MERCURY_CHECK(book.best_price(side) == best);
+                MERCURY_CHECK(book.find(2) == nullptr);
+                if (scenario != 0) MERCURY_CHECK_EQ(book.find(1)->remaining, 7);
+                // Rollback must also leave the book usable, not only inspectable.
+                MERCURY_CHECK_EQ(book.submit_limit(side, 92, 1, 0, 3).resting, 1);
+                book.check_invariants();
+            }
+            MERCURY_CHECK(failures >= 2);
+            MERCURY_CHECK(succeeded);
+        }
+    }
+}
+MERCURY_MAIN()

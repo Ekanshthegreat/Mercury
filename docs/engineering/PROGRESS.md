@@ -42,3 +42,18 @@ then one focused quantity-safety change. No main merge or public deployment.
   `docs/ARCHITECTURE.md`, this log, archived after measurements/comparison.
 - Remaining P1: allocation-failure safety; raw mixed-load latency and allocation
   baseline; injected journal I/O errors. No thread queue, GPU or UI dependency added.
+
+### Follow-up — failed resting insertion
+
+- `rest()` now rolls back a newly inserted list node and empty price level if
+  index allocation fails. Aggregates commit only after all container allocations.
+- Added a separate fault-injection executable that fails each ordinary allocation
+  in sequence, for empty books, new prices and existing FIFOs on both sides.
+  It checks invariants, unchanged visible state, and successful use after failure.
+- The regression failed before the fix with a cached-total invariant violation.
+  Afterward all 8 CTest suites pass in Release (2.16 s) and ASan/UBSan (9.22 s).
+- Changed: `order_book.cpp`, allocation test/CMake registration, this log and guide.
+- Guarantee is scoped to resting insertion. A whole submission that already
+  executed trades still lacks a strong allocation-failure guarantee. Matching
+  trade-vector failures and journal I/O injection remain follow-up work.
+- No performance claim or new benchmark result is attached to this change.
