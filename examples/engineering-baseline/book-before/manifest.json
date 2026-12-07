@@ -1,0 +1,51 @@
+{
+  "implementation_revision": "6c9161f69147dfcc742101e38b0bff433620d1d0",
+  "working_tree_dirty": true,
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "binary_sha256": "3cad28e8a8f9a168c9cbd5fe5a9e318b73b539c1452c41c9419a1010226b50e8",
+  "build": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_COMPILER": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/c++",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_DEBUG": "-g",
+    "CMAKE_CXX_FLAGS_MINSIZEREL": "-Os -DNDEBUG",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG",
+    "CMAKE_EXE_LINKER_FLAGS": "-L/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk/usr/lib",
+    "CMAKE_EXE_LINKER_FLAGS_DEBUG": "",
+    "CMAKE_EXE_LINKER_FLAGS_MINSIZEREL": "",
+    "CMAKE_EXE_LINKER_FLAGS_RELEASE": "",
+    "CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO": "",
+    "MERCURY_ENABLE_SANITIZERS": "OFF",
+    "MERCURY_WERROR": "ON",
+    "CMAKE_CXX_COMPILER-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_DEBUG-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_MINSIZEREL-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_RELEASE-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_RELWITHDEBINFO-ADVANCED": "1",
+    "CMAKE_EXE_LINKER_FLAGS-ADVANCED": "1",
+    "CMAKE_EXE_LINKER_FLAGS_DEBUG-ADVANCED": "1",
+    "CMAKE_EXE_LINKER_FLAGS_MINSIZEREL-ADVANCED": "1",
+    "CMAKE_EXE_LINKER_FLAGS_RELEASE-ADVANCED": "1",
+    "CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED": "1"
+  },
+  "repeats": 3,
+  "workload": "Existing bench_submit_latency: 200000 noncrossing submit/cancel pairs at each initial depth 1000, 10000, 100000; fixed seed 20241011",
+  "limits": "In-process closed-loop microbenchmark; clock and quantity RNG included; no explicit warmup, network, matching sweeps or journal; aggregate output only, no raw latency samples",
+  "runs": [
+    {
+      "file": "run-1.csv",
+      "elapsed_seconds": 0.07456195773556828
+    },
+    {
+      "file": "run-2.csv",
+      "elapsed_seconds": 0.07437179191038013
+    },
+    {
+      "file": "run-3.csv",
+      "elapsed_seconds": 0.072888916824013
+    }
+  ]
+}

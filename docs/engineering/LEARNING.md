@@ -1,0 +1,82 @@
+# Mercury: learning the core
+
+Read this alongside the source. It records implemented concepts and the current
+increment; the longer backlog is in [the audit](AUDIT.md).
+
+## The book's three data structures
+
+An order book must answer three different questions. A `std::map` finds the best
+price and keeps levels sorted. Each level's `std::list<Order>` keeps equal-price
+orders in arrival order. An `unordered_map<OrderId, OrderLocator>` finds a
+specific list node for cancellation. The list owns its nodes; it is not an
+intrusive list despite the older header wording.
+
+Let L be occupied prices and K matched resting orders. Inserting/finding a
+price costs O(log L). ID lookup is average O(1), worst-case O(N). Cancel also
+looks up its level, so the whole operation is O(log L) on average, not O(1).
+Matching visits price levels and passive orders until quantity or crossing ends;
+it also emits K trade structs. Container nodes and the trade vector allocate.
+
+A flat vector could improve locality but make arbitrary erasure expensive. A
+pool plus intrusive links could avoid node allocation but introduces capacity,
+handle validity and lifetime rules. Measure a defined workload before choosing.
+
+**Exercise:** draw both levels and the ID index for two sells at 101 and one
+at 102. Cancel the second 101 order, then buy across both prices. Which pointers
+or iterators become invalid after each step?
+
+## Integer prices are necessary, not sufficient
+
+Prices are integer ticks, quantities signed 64-bit shares. This removes floating
+rounding from price comparisons, but arithmetic can still overflow. Signed C++
+overflow is undefined behavior. `a + b` followed by a bounds test is too late;
+for nonnegative quantities, compare `b > max - a` before adding.
+
+The intended invariant for this increment is that each entire side fits in
+`Quantity`. That bounds individual levels and any partial depth sum as well.
+Maintained side totals make admission and total-volume queries O(1), but every
+match, cancel and reduction must update them. Independent invariant checks must
+recompute totals from orders to detect bookkeeping drift.
+
+Admission has to consider the **unfilled remainder**, not blindly reject every
+large incoming order. An immediately executable IOC/FOK cannot increase resting
+quantity. A GTC may partially match before resting; if its remainder exceeds
+capacity, reject before executing any trades. This is Mercury's representability
+policy, not an assertion about a particular venue's risk rules.
+
+**Interview question:** why is a smaller per-order quantity limit insufficient
+to bound total liquidity if the number of orders is unlimited?
+
+## Ownership, moves and a single writer
+
+The ID index stores list iterators. Copying containers would leave the copied
+index pointing at another book, so copying is disabled. Moving must preserve
+node ownership and keep cached totals consistent. Once extra scalar totals are
+introduced, default moves leave scalar values in the moved-from object. A swap
+with an empty book can transfer all state and make the source reusable.
+
+A single writer avoids locking around matching. The experiment workers instead
+own independent books. Their atomic run counter only allocates unique indices;
+relaxed ordering does not publish order-book state. Disjoint result slots and
+thread joins provide the completion boundary. That is not a lock-free matching
+engine.
+
+**Exercise:** explain why adding a second thread calling `cancel` on the same
+book is unsafe even if the ID counter is atomic.
+
+## Persistence and timing boundaries
+
+The gateway writes and fsyncs a command before applying it. A response lost
+after execution is still uncertain to the client. A same-connection retry cache
+helps only within that session; it does not create an exactly-once reconnect
+protocol. The WAL replays commands and cancels orphaned sessions on restart.
+
+The in-process benchmark excludes TCP and fsync. TCP round trips include Python,
+framing, OS scheduling and book work. Durable requests additionally wait for
+storage. Never substitute one number for another. Clock granularity and warmup
+matter when observations are tens of nanoseconds; a small changed percentile
+can be noise rather than an optimization.
+
+Next reading: `order_book.cpp`, its unit/reference tests, `session.cpp`, then
+`journal.cpp`. Before memory pools or ring buffers, explain their capacity,
+ownership, failure and measurement contracts.
