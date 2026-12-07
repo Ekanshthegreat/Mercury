@@ -8,7 +8,7 @@
 //
 //   * A single `std::map` per side holds aggregate volume at each price level.
 //     `std::map` keeps prices sorted, so `begin()` is the best level in O(1).
-//   * Within a level, resting orders form an intrusive FIFO linked list. This
+//   * Within a level, resting orders form an owning std::list FIFO. This
 //     gives O(1) insertion at the tail and O(1) removal given a handle, which
 //     is what a cancel needs. We never scan a level to find an order.
 //   * Every order lives in an order-id-indexed table. A cancel or an amend is a
@@ -44,8 +44,8 @@
 
 namespace mercury {
 
-/// A resting (or just-arrived) order. `prev`/`next` are owned by the book's
-/// per-level FIFO; callers treat this struct as read-only.
+/// A resting (or just-arrived) order owned by a per-level FIFO.
+/// Callers treat this struct as read-only.
 struct Order {
     OrderId id{kInvalidOrderId};
     ParticipantId participant{0};
@@ -102,15 +102,17 @@ public:
     // element addresses, so the stored iterators remain valid.
     OrderBook(const OrderBook&) = delete;
     OrderBook& operator=(const OrderBook&) = delete;
-    OrderBook(OrderBook&&) noexcept = default;
-    OrderBook& operator=(OrderBook&&) noexcept = default;
+    OrderBook(OrderBook&& other) noexcept { swap(other); }
+    OrderBook& operator=(OrderBook&& other) noexcept;
 
     // -- Mutation ---------------------------------------------------------
 
     /// Submit a limit order. If it crosses the opposite side it matches
     /// immediately at resting prices (price improvement goes to the aggressor),
     /// and any remainder rests if the TIF permits (GTC rests, IOC and FOK do
-    /// not). Returns the outcome. `id == 0` allocates a fresh id.
+    /// not). Each side's aggregate quantity must fit in Quantity. A GTC order
+    /// whose unfilled remainder would exceed that capacity is rejected before
+    /// matching. Returns the outcome. `id == 0` allocates a fresh id.
     SubmitResult submit_limit(Side side, Price price, Quantity quantity,
                               ParticipantId participant = 0, OrderId id = 0,
                               Timestamp time = 0,
@@ -128,7 +130,7 @@ public:
 
     /// Reduce the remaining quantity of a resting order in place, keeping its
     /// time priority. `new_quantity` must be strictly between 0 and the current
-    /// remaining; a request to zero is a cancel. Returns false if not possible.
+    /// remaining; use cancel() for zero. Returns false if not possible.
     bool reduce(OrderId id, Quantity new_quantity);
 
     // -- Queries ----------------------------------------------------------
@@ -169,6 +171,9 @@ public:
     void check_invariants() const;
 
 private:
+    // Swap containers and scalar state together so moved-from books stay empty.
+    void swap(OrderBook& other) noexcept;
+
     // A price level: aggregate quantity plus a FIFO of resting orders.
     struct LevelState {
         Quantity total_quantity{0};
@@ -199,6 +204,8 @@ private:
     std::map<Price, LevelState, std::less<Price>> asks_;
     std::unordered_map<OrderId, OrderLocator> order_index_;
     OrderId next_auto_id_{1};
+    Quantity bid_quantity_{0};
+    Quantity ask_quantity_{0};
 };
 
 }  // namespace mercury

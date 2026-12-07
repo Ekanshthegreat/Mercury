@@ -21,3 +21,24 @@ then one focused quantity-safety change. No main merge or public deployment.
   position risk, pools and queues. CUDA remains unimplemented/unexecuted.
 - Blockers: no NVIDIA hardware; local SDK/library search mismatch resolved for
   this build. Neither blocks CPU correctness work.
+
+### Quantity-safety result
+
+- Added representable side totals and pre-match GTC remainder admission. Fills,
+  cancels and reductions release capacity. IOC/FOK matching retains its semantics.
+- Moves transfer containers, iterators, IDs and totals together; moved-from books
+  are empty and reusable. Invariant checks independently sum orders and compare
+  cached totals, with checked arithmetic in the checker itself.
+- Five new unit cases cover both sides, same/different levels, capacity release,
+  pre-match rejection, partial-fill remainders, IOC/FOK and move construction/
+  assignment. Existing randomized reference tests still pass.
+- Release: all 7 CTest suites pass (1.59 s). ASan/UBSan Debug: all 7 pass (8.70 s),
+  with UBSan halt-on-error. Original standalone UBSan reproduction now exits cleanly.
+- CLI: 35 checks pass. TCP/journal: 19 pass in Release and 19 in sanitizer Debug.
+- [Before/after samples and limitations](../../examples/engineering-baseline/README.md):
+  three quiet runs/version, no evident regression in the narrow workload. No
+  speedup, general capacity or allocation claim is inferred.
+- Changed: `engine/book/order_book.{hpp,cpp}`, `tests/test_order_book.cpp`,
+  `docs/ARCHITECTURE.md`, this log, archived after measurements/comparison.
+- Remaining P1: allocation-failure safety; raw mixed-load latency and allocation
+  baseline; injected journal I/O errors. No thread queue, GPU or UI dependency added.

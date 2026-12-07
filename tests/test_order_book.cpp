@@ -301,4 +301,85 @@ MERCURY_TEST(extreme_prices_rejected_before_arithmetic) {
     MERCURY_CHECK_EQ(result.status, OrderStatus::Rejected);
     MERCURY_CHECK(b.empty());
 }
+MERCURY_TEST(side_capacity_rejects_overflow_at_same_or_different_prices) {
+    for (const Side side : {Side::Buy, Side::Sell}) {
+        OrderBook book;
+        const Quantity max = std::numeric_limits<Quantity>::max();
+        book.submit_limit(side, 100, max, 0, 1);
+        for (const Price price : {Price{100}, Price{101}}) {
+            const auto rejected = book.submit_limit(side, price, 1, 0, 2);
+            MERCURY_CHECK_EQ(rejected.status, OrderStatus::Rejected);
+            MERCURY_CHECK(rejected.trades.empty());
+            MERCURY_CHECK(book.find(2) == nullptr);
+            MERCURY_CHECK_EQ(book.total_quantity(side), max);
+            book.check_invariants();
+        }
+    }
+}
+
+MERCURY_TEST(capacity_follows_reduce_cancel_and_market_fills) {
+    OrderBook book;
+    const Quantity max = std::numeric_limits<Quantity>::max();
+    book.submit_limit(Side::Sell, 100, max, 0, 1);
+    MERCURY_CHECK(book.reduce(1, max - 10));
+    MERCURY_CHECK_EQ(book.submit_limit(Side::Sell, 101, 10, 0, 2).resting, 10);
+    MERCURY_CHECK_EQ(book.depth_at_least(Side::Sell, 101), max);
+    MERCURY_CHECK(book.cancel(2));
+    MERCURY_CHECK_EQ(book.submit_market(Side::Buy, 5).filled, 5);
+    MERCURY_CHECK_EQ(book.total_quantity(Side::Sell), max - 15);
+    MERCURY_CHECK_EQ(book.submit_limit(Side::Sell, 101, 15, 0, 3).resting, 15);
+    MERCURY_CHECK_EQ(book.total_quantity(Side::Sell), max);
+    book.check_invariants();
+}
+
+MERCURY_TEST(capacity_admission_checks_remainder_before_matching) {
+    OrderBook book;
+    const Quantity max = std::numeric_limits<Quantity>::max();
+    book.submit_limit(Side::Buy, 90, max - 5, 0, 1);
+    book.submit_limit(Side::Sell, 100, 10, 0, 2);
+    const auto rejected = book.submit_limit(Side::Buy, 100, 16, 0, 3);
+    MERCURY_CHECK_EQ(rejected.status, OrderStatus::Rejected);
+    MERCURY_CHECK(rejected.trades.empty());
+    MERCURY_CHECK_EQ(book.find(2)->remaining, 10);
+    const auto accepted = book.submit_limit(Side::Buy, 100, 15, 0, 4);
+    MERCURY_CHECK_EQ(accepted.filled, 10);
+    MERCURY_CHECK_EQ(accepted.resting, 5);
+    MERCURY_CHECK_EQ(book.total_quantity(Side::Buy), max);
+    book.check_invariants();
+}
+
+MERCURY_TEST(nonresting_orders_do_not_consume_side_capacity) {
+    for (const TimeInForce tif : {TimeInForce::IOC, TimeInForce::FOK}) {
+        OrderBook book;
+        const Quantity max = std::numeric_limits<Quantity>::max();
+        book.submit_limit(Side::Buy, 90, max, 0, 1);
+        book.submit_limit(Side::Sell, 100, max - 1, 0, 2);
+        book.submit_limit(Side::Sell, 101, 1, 0, 3);
+        const auto result = book.submit_limit(Side::Buy, 101, max, 0, 4, 0, tif);
+        MERCURY_CHECK_EQ(result.status, OrderStatus::Filled);
+        MERCURY_CHECK_EQ(result.filled, max);
+        MERCURY_CHECK_EQ(book.total_quantity(Side::Buy), max);
+        MERCURY_CHECK_EQ(book.total_quantity(Side::Sell), 0);
+        book.check_invariants();
+    }
+}
+
+MERCURY_TEST(moves_transfer_capacity_and_leave_source_reusable) {
+    const Quantity max = std::numeric_limits<Quantity>::max();
+    OrderBook source;
+    source.submit_limit(Side::Buy, 90, max, 0, 1);
+    OrderBook moved(std::move(source));
+    source.check_invariants();
+    MERCURY_CHECK_EQ(source.submit_limit(Side::Sell, 100, max).resting, max);
+    OrderBook destination;
+    destination.submit_limit(Side::Sell, 110, 7);
+    destination = std::move(moved);
+    moved.check_invariants();
+    MERCURY_CHECK_EQ(moved.total_quantity(Side::Buy), 0);
+    MERCURY_CHECK_EQ(destination.total_quantity(Side::Buy), max);
+    MERCURY_CHECK(destination.cancel(1));
+    destination.check_invariants();
+    source.check_invariants();
+}
+
 MERCURY_MAIN()
