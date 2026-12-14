@@ -22,7 +22,12 @@ trade price multiplied by the entire quantity. Each execution fill also records 
 accounting. Exported fill rows reconstruct quantities, notional and total cost.
 Prices and quantities are
 integers; time is virtual nanoseconds. Price validation reserves arithmetic
-headroom. The engine is single-threaded per book.
+headroom. The engine is single-threaded per book. Each side's resting total must fit in
+`Quantity`. Cached side totals are updated by rest, match, cancel and reduction;
+`check_invariants()` independently recomputes them. A GTC remainder that would
+exceed capacity is rejected before any trades. Large GTCs preflight executable
+depth; IOC/FOK orders do not need resting capacity. Total-side queries are O(1).
+Moves swap containers and scalar counters together, leaving the source empty.
 
 ## Generation versus execution
 

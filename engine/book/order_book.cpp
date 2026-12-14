@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace mercury {
 namespace {
@@ -20,6 +21,23 @@ namespace {
 }
 
 }  // namespace
+
+void OrderBook::swap(OrderBook& other) noexcept {
+    bids_.swap(other.bids_);
+    asks_.swap(other.asks_);
+    order_index_.swap(other.order_index_);
+    std::swap(next_auto_id_, other.next_auto_id_);
+    std::swap(bid_quantity_, other.bid_quantity_);
+    std::swap(ask_quantity_, other.ask_quantity_);
+}
+
+OrderBook& OrderBook::operator=(OrderBook&& other) noexcept {
+    if (this != &other) {
+        OrderBook replacement(std::move(other));
+        swap(replacement);
+    }
+    return *this;
+}
 
 // ---------------------------------------------------------------------------
 // Submission
@@ -47,6 +65,18 @@ SubmitResult OrderBook::submit_limit(Side side, Price price, Quantity quantity,
         // Duplicate live id: reject rather than overwrite an existing order.
         result.status = OrderStatus::Rejected;
         return result;
+    }
+
+    // Bound the whole side, not only one order or price level. All depth
+    // queries then remain representable. Only the resting remainder consumes
+    // capacity; preflight unusual large GTCs before executing any matches.
+    if (tif == TimeInForce::GTC) {
+        const Quantity capacity = std::numeric_limits<Quantity>::max() - total_quantity(side);
+        if (quantity > capacity) {
+            const Quantity available = depth_at_least(opposite(side), price);
+            const Quantity remainder = quantity - std::min(quantity, available);
+            if (remainder > capacity) return result;
+        }
     }
 
     Order order;
@@ -185,6 +215,7 @@ void OrderBook::match_against(Order& aggressor, std::vector<Trade>* trades) {
                 aggressor.remaining -= traded;
                 passive.remaining -= traded;
                 level.total_quantity -= traded;
+                (opp == Side::Buy ? bid_quantity_ : ask_quantity_) -= traded;
 
                 if (trades != nullptr) {
                     trades->push_back(Trade{aggressor.id,
@@ -223,19 +254,28 @@ void OrderBook::rest(Order order) {
     order.in_book = true;
     order.remaining = order.remaining > 0 ? order.remaining : order.quantity;
 
-    if (order.side == Side::Buy) {
-        LevelState& level = bids_[order.price];
-        level.orders.push_back(order);
+    auto insert = [&](auto& side) {
+        auto [level_it, created] = side.try_emplace(order.price);
+        LevelState& level = level_it->second;
+        try {
+            level.orders.push_back(order);
+            try {
+                order_index_.emplace(order.id,
+                    OrderLocator{order.side, order.price, std::prev(level.orders.end())});
+            } catch (...) {
+                level.orders.pop_back();
+                throw;
+            }
+        } catch (...) {
+            if (created) side.erase(level_it);
+            throw;
+        }
+        // Commit aggregates only after every allocating container operation.
         level.total_quantity += order.remaining;
-        auto it = std::prev(level.orders.end());
-        order_index_[order.id] = OrderLocator{Side::Buy, order.price, it};
-    } else {
-        LevelState& level = asks_[order.price];
-        level.orders.push_back(order);
-        level.total_quantity += order.remaining;
-        auto it = std::prev(level.orders.end());
-        order_index_[order.id] = OrderLocator{Side::Sell, order.price, it};
-    }
+        (order.side == Side::Buy ? bid_quantity_ : ask_quantity_) += order.remaining;
+    };
+    if (order.side == Side::Buy) insert(bids_);
+    else insert(asks_);
 }
 
 void OrderBook::remove_resting(OrderId id) {
@@ -244,6 +284,7 @@ void OrderBook::remove_resting(OrderId id) {
         return;
     }
     const OrderLocator loc = index_it->second;
+    (loc.side == Side::Buy ? bid_quantity_ : ask_quantity_) -= loc.it->remaining;
 
     if (loc.side == Side::Buy) {
         auto level_it = bids_.find(loc.price);
@@ -282,6 +323,7 @@ bool OrderBook::reduce(OrderId id, Quantity new_quantity) {
         return false;  // a full cancel is `cancel`; a no-op is not a reduce
     }
     const Quantity delta = loc.it->remaining - new_quantity;
+    (loc.side == Side::Buy ? bid_quantity_ : ask_quantity_) -= delta;
     loc.it->remaining = new_quantity;
 
     if (loc.side == Side::Buy) {
@@ -359,19 +401,7 @@ std::size_t OrderBook::level_count(Side side) const {
 }
 
 Quantity OrderBook::total_quantity(Side side) const {
-    Quantity total = 0;
-    if (side == Side::Buy) {
-        for (const auto& [price, level] : bids_) {
-            (void)price;
-            total += level.total_quantity;
-        }
-    } else {
-        for (const auto& [price, level] : asks_) {
-            (void)price;
-            total += level.total_quantity;
-        }
-    }
-    return total;
+    return side == Side::Buy ? bid_quantity_ : ask_quantity_;
 }
 
 Quantity OrderBook::depth_at_least(Side side, Price price) const {
@@ -425,6 +455,7 @@ void OrderBook::check_invariants() const {
     std::size_t counted = 0;
 
     auto check_side = [&](auto& book, Side side, const char* name) {
+        Quantity side_total = 0;
         for (const auto& [price, level] : book) {
             if (level.orders.empty()) {
                 fail(std::string(name) + ": empty level left in book");
@@ -435,6 +466,9 @@ void OrderBook::check_invariants() const {
                 if (order.remaining <= 0) fail(std::string(name) + ": non-positive remaining");
                 if (order.side != side) fail(std::string(name) + ": wrong-side order in level");
                 if (order.price != price) fail(std::string(name) + ": order at wrong price");
+                if (order.remaining > std::numeric_limits<Quantity>::max() - summed) {
+                    fail(std::string(name) + ": level quantity overflow");
+                }
                 summed += order.remaining;
 
                 auto idx = order_index_.find(order.id);
@@ -445,9 +479,16 @@ void OrderBook::check_invariants() const {
                 if (&(*idx->second.it) != &order) fail(std::string(name) + ": index points elsewhere");
                 ++counted;
             }
+            if (summed > std::numeric_limits<Quantity>::max() - side_total) {
+                fail(std::string(name) + ": side quantity overflow");
+            }
+            side_total += summed;
             if (summed != level.total_quantity) {
                 fail(std::string(name) + ": level aggregate != sum of orders");
             }
+        }
+        if (side_total != total_quantity(side)) {
+            fail(std::string(name) + ": cached side quantity disagrees with orders");
         }
     };
 

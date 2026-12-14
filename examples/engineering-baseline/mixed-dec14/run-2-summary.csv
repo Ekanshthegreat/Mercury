@@ -1,0 +1,7 @@
+operation,count,p50_ns,p95_ns,p99_ns,max_ns
+rest_buy,2000,42,84,84,208
+rest_sell,2000,42,84,84,208
+cross_buy,2000,83,84,84,167
+cancel_sell,2000,42,84,84,166
+market_sell,2000,83,84,84,125
+cancel_buy,2000,42,84,84,167
