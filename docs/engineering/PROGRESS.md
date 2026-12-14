@@ -57,3 +57,23 @@ then one focused quantity-safety change. No main merge or public deployment.
   executed trades still lacks a strong allocation-failure guarantee. Matching
   trade-vector failures and journal I/O injection remain follow-up work.
 - No performance claim or new benchmark result is attached to this change.
+
+## December 14, 2026 — mixed matching measurements
+
+- Added `bench_mixed`: prebuilt six-command cycles exercise resting limits,
+  partial crossing fills, market fills and cancellations at stable baseline depth.
+- Warmup precedes sampling; raw per-command timings and nearest-rank tails are
+  exported outside the timed path. Checks reject unexpected fills or changed
+  baseline depth. No matching engine behavior changed.
+- Added a collector that independently verifies summaries against raw samples
+  and archives source/binary hashes, compiler and build details. CI collects a
+  small run; CTest exercises the workload itself.
+- Three Release runs archived under `examples/engineering-baseline/mixed-dec14`.
+  Each has 2,000 cycles / 12,000 command samples after 1,000 warmup cycles.
+- p99 values 84–125 ns are close to the clock's 41–42 ns granularity. No speedup
+  is inferred. Next: allocation counts and batching/clock overhead measurement
+  before choosing a container or allocation optimization.
+- Validation: all 9 CTest entries passed in Release (3.08 s) and ASan/UBSan
+  Debug (16.44 s). Collector verification passed for all three archived Release
+  runs and a separate sanitizer run. Prior remote PR CI was green on all four
+  platform/build combinations; new CI remains to be checked after pushing.

@@ -103,3 +103,17 @@ orders before a later result-vector or remainder allocation fails.
 **Exercise:** if three passive orders have already traded before storing the
 fourth trade throws, what would you need to promise atomic submission? Compare
 preallocation with an undo log, including their capacity and latency costs.
+
+## Measuring matching rather than only insertion
+
+A submit/cancel loop misses the work of consuming an opposite-side FIFO and
+creating trade results. The mixed benchmark introduces known partial fills while
+returning the book to the same baseline after each cycle. That controls book
+growth, but also limits realism: only one passive order is consumed per match.
+
+The command tape is a contiguous vector prepared before timing, removing random
+input generation from each sample. Sample storage is reserved in advance and
+CSV output happens afterward. The returned trade vector still allocates as part
+of matching; excluding it would hide a real engine cost. Every raw sample is
+saved so the Python collector can recompute tails. At nanosecond scales the
+clock itself matters; these quantized results do not justify a speedup claim.

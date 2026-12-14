@@ -93,3 +93,28 @@ mean. It avoids a sample-vector copy and the unrelated mean/standard-error work
 inside each draw. Sorting still costs O(n log n) per draw. The experiment tests
 compare the intervals with a separate full-sort reference, including fractional
 tail boundaries, repeated values and negative costs.
+
+## Mixed matching baseline
+
+```sh
+python3 scripts/bench_mixed.py --build build --out results/mixed
+```
+
+Each cycle adds a bid and ask, partially fills the ask with a crossing limit,
+cancels its remainder, partially fills the bid with a market order, then cancels
+the bid remainder. A baseline of 1,000 deeper orders remains unchanged. Ten
+price offsets repeat. Fill quantities and final book invariants are checked.
+This is a controlled matching workload, not a historical market replay.
+
+The command tape and sample vector are allocated before timing; warmup runs
+precede measurement. Per-command timings include clock overhead and result
+destruction, but exclude CSV serialization and verification. The collector saves
+raw samples, nearest-rank p50/p95/p99/max summaries, source and binary hashes,
+compiler/build details and repeat runs. It recomputes summaries from the samples.
+
+[Initial runs](../examples/engineering-baseline/mixed-dec14/README.md) use
+2,000 measured cycles per process and three processes. These short timings are
+strongly quantized by the local clock. They establish a reproducible workload,
+not an optimization result, service throughput or a latency guarantee.
+Allocation counts, larger matching sweeps and independently paced network load
+remain separate measurements.

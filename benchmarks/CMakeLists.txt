@@ -7,3 +7,10 @@ cmake_minimum_required(VERSION 3.20)
 
 add_executable(bench_submit_latency bench_submit_latency.cpp)
 target_link_libraries(bench_submit_latency PRIVATE mercury_engine)
+
+add_executable(bench_mixed bench_mixed.cpp)
+target_link_libraries(bench_mixed PRIVATE mercury_engine)
+if(MERCURY_BUILD_TESTS)
+    add_test(NAME mixed_workload_smoke COMMAND bench_mixed
+        ${CMAKE_CURRENT_BINARY_DIR}/mixed-smoke.csv 100 10)
+endif()

@@ -1,0 +1,57 @@
+{
+  "revision": "59b6d9bcc5869b045a80b39d4adadc2b303b0f76",
+  "working_tree_dirty": true,
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "build": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_COMPILER": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/c++",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_DEBUG": "-g",
+    "CMAKE_CXX_FLAGS_MINSIZEREL": "-Os -DNDEBUG",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG",
+    "MERCURY_ENABLE_SANITIZERS": "OFF",
+    "MERCURY_WERROR": "ON",
+    "CMAKE_CXX_COMPILER-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_DEBUG-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_MINSIZEREL-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_RELEASE-ADVANCED": "1",
+    "CMAKE_CXX_FLAGS_RELWITHDEBINFO-ADVANCED": "1"
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "binary_sha256": "b4eb738315b3171d83d6b5dd01b3c11b4edc42a84147278da2f15084a49c6f2f",
+  "source_sha256": {
+    "benchmarks/bench_mixed.cpp": "6191900a02d7779de852f7cde8234808b2c05ff8a3fe093df70981b670c6e260",
+    "engine/book/order_book.cpp": "916a3f4fa89d0851e7f5071de69a592f5aac5e817fd75ebbafc1ad1e66402288",
+    "engine/book/order_book.hpp": "c44dc683705f974e4c9d265f1cd232b902f922e66be63e2d7a0b9ccefc17cc6b",
+    "engine/core/types.hpp": "80f5fe47408e2b0118417e4f3bf7e478009f1827c0bf0fb13491b71c63727b31",
+    "scripts/bench_mixed.py": "b75d117e1c73df98f3f52c2e8c723082738a4cd031de39004db2f9486b9c64f3"
+  },
+  "cycles": 2000,
+  "warmup_cycles": 1000,
+  "repeats": 3,
+  "workload": "1000 deep resting orders; cycles of two resting limits, partial crossing buy, cancel sell remainder, market sell, cancel buy remainder; stable baseline depth",
+  "limits": "Serial in-process timings include clock and result destruction; no network, WAL, allocation counts, paced arrival load or capacity claim. Fixed prices repeat over ten offsets; no broad market realism claim.",
+  "runs": [
+    {
+      "samples": "run-1-samples.csv",
+      "samples_sha256": "ab9702a3c841cf3256b6304e4c526cdfebb809075b86c93f783cb2868c0e12a7",
+      "summary": "run-1-summary.csv",
+      "summary_sha256": "d5e6272d8722df955b3c57a47a396953e3f04e128bba3eb4ea72e7406f811aac"
+    },
+    {
+      "samples": "run-2-samples.csv",
+      "samples_sha256": "9f50a33e9e72626971836a39820b9fcb15e4514e556bc85633d41bfb189e311b",
+      "summary": "run-2-summary.csv",
+      "summary_sha256": "fc231266b6dd14d1c8f3f3d6be75d1b40fa33b77538feb68f0a74524501790ba"
+    },
+    {
+      "samples": "run-3-samples.csv",
+      "samples_sha256": "046e8b5ec8560c2aba3e2902b052503b97423d6aad5e9502412ce561ca57ad70",
+      "summary": "run-3-summary.csv",
+      "summary_sha256": "e78c0b824240be50e34b235122b702f57fef8ecbe172067d194bed819dc2fa8f"
+    }
+  ]
+}

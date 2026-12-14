@@ -28,6 +28,8 @@ jobs:
           -DMERCURY_ENABLE_SANITIZERS=${{ matrix.build_type == 'Debug' && 'ON' || 'OFF' }}
       - run: cmake --build build --parallel 4
       - run: ctest --test-dir build --output-on-failure
+      - name: Check mixed-workload samples
+        run: python3 scripts/bench_mixed.py --build build --cycles 100 --warmup 10 --repeats 1 --out results/mixed-ci
       - run: python3 scripts/check_cli.py build
       - run: python3 scripts/check_gateway.py build
       - name: Save a small gateway benchmark
@@ -51,3 +53,4 @@ jobs:
           path: |
             results/ci/
             results/gateway-ci/
+            results/mixed-ci/
