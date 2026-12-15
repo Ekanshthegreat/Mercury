@@ -77,3 +77,19 @@ then one focused quantity-safety change. No main merge or public deployment.
   Debug (16.44 s). Collector verification passed for all three archived Release
   runs and a separate sanitizer run. Prior remote PR CI was green on all four
   platform/build combinations; new CI remains to be checked after pushing.
+
+### Allocation baseline follow-up
+
+- Previous PR merged; this increment starts at b0ef0c0 on `allocation-baseline`.
+  The ordered CPU/GPU acceptance gates are in [ROADMAP.md](ROADMAP.md).
+- Added a standalone ordinary-new allocation probe. Counting excludes setup and
+  formatting; it includes temporary trade results. No timed path was instrumented.
+- Local Release: existing-level insertion 3 calls/160 requested bytes; new level
+  3/192; partial market fill 1/48; cancel and reduce 0/0; ten-level sweep 5/1488.
+  Saved source/binary/build identity and CSV under the engineering baseline. These
+  are library/workload-specific counts, not total heap use or an optimization win.
+- All 10 CTest entries passed in Release (1.89 s) and ASan/UBSan Debug (39.12 s).
+  The probe verifies fill/cancel outcomes and final book invariants. Remote CI
+  remains to be checked after pushing. No core matching code changed.
+- Next: batched timing/clock overhead, then a measured storage change. CUDA
+  remains behind correctness and actual NVIDIA validation gates.

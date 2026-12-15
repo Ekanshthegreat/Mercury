@@ -117,3 +117,13 @@ CSV output happens afterward. The returned trade vector still allocates as part
 of matching; excluding it would hide a real engine cost. Every raw sample is
 saved so the Python collector can recompute tails. At nanosecond scales the
 clock itself matters; these quantized results do not justify a speedup claim.
+
+## Counting allocations before introducing a pool
+
+The allocation probe enables a thread-local counter only during one operation.
+Fixture construction and stream formatting happen outside it, so they cannot
+be mistaken for engine allocations. It intercepts ordinary C++ new/new[]; aligned
+new and direct malloc remain outside its scope. The ten-level sweep allocates
+while growing its trade-result vector. Replacing resting-order nodes alone would
+therefore not establish allocation-free matching. Requested bytes also do not
+equal retained memory, RSS or elapsed time.
