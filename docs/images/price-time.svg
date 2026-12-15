@@ -1,34 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 238" role="img">
-<title>Price priority, then arrival order</title>
-<rect x="0" y="0" width="900" height="238" rx="4" fill="#f6f8fa"/>
-<text x="30" y="36" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#00685d">BUY  7  @  101</text>
-<text x="312" y="36" font-family="Arial, sans-serif" font-size="15" font-weight="500" fill="#172b40">RESTING ASKS</text>
-<text x="630" y="36" font-family="Arial, sans-serif" font-size="15" font-weight="500" fill="#172b40">AFTER MATCH</text>
-<text x="30" y="82" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#172b40">A</text>
-<text x="70" y="82" font-family="Arial, sans-serif" font-size="19" font-weight="500" fill="#172b40">4 @ 100</text>
-<text x="188" y="82" font-family="Arial, sans-serif" font-size="16" font-weight="500" fill="#172b40">first</text>
-<rect x="312" y="57" width="36" height="34" rx="4" fill="#00685d"/>
-<rect x="353" y="57" width="36" height="34" rx="4" fill="#00685d"/>
-<rect x="394" y="57" width="36" height="34" rx="4" fill="#00685d"/>
-<rect x="435" y="57" width="36" height="34" rx="4" fill="#00685d"/>
-<text x="630" y="82" font-family="Arial, sans-serif" font-size="18" font-weight="500" fill="#172b40">4 filled   /   0 remaining</text>
-<text x="30" y="138" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#172b40">B</text>
-<text x="70" y="138" font-family="Arial, sans-serif" font-size="19" font-weight="500" fill="#172b40">5 @ 100</text>
-<text x="188" y="138" font-family="Arial, sans-serif" font-size="16" font-weight="500" fill="#172b40">second</text>
-<rect x="312" y="113" width="36" height="34" rx="4" fill="#00685d"/>
-<rect x="353" y="113" width="36" height="34" rx="4" fill="#00685d"/>
-<rect x="394" y="113" width="36" height="34" rx="4" fill="#00685d"/>
-<rect x="435" y="113" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<rect x="476" y="113" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<text x="630" y="138" font-family="Arial, sans-serif" font-size="18" font-weight="500" fill="#172b40">3 filled   /   2 remaining</text>
-<text x="30" y="194" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#172b40">C</text>
-<text x="70" y="194" font-family="Arial, sans-serif" font-size="19" font-weight="500" fill="#172b40">6 @ 101</text>
-<text x="188" y="194" font-family="Arial, sans-serif" font-size="16" font-weight="500" fill="#172b40">higher price</text>
-<rect x="312" y="169" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<rect x="353" y="169" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<rect x="394" y="169" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<rect x="435" y="169" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<rect x="476" y="169" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<rect x="517" y="169" width="36" height="34" rx="4" fill="#cdd8e2"/>
-<text x="630" y="194" font-family="Arial, sans-serif" font-size="18" font-weight="500" fill="#172b40">0 filled   /   6 remaining</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 214" role="img">
+<title>Buy seven at a limit of 101. All seven trade at 100 in arrival order.</title>
+<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <path d="M0 0V6" stroke="#a76b32" stroke-width="2"/>
+  </pattern>
+  <style>
+    text{font:16px Menlo,Consolas,monospace;fill:currentColor}
+    svg{color:#25292e}
+    .rule{stroke:currentColor;opacity:.35}
+    .small{font:italic 18px Georgia,serif}
+    @media(prefers-color-scheme:dark){svg{color:#e0e4e8}}
+  </style>
+</defs>
+<text x="12" y="25">Ask</text><text x="104" y="25">Queue at arrival</text><text x="562" y="25">After BUY 7 @ 101</text>
+<path class="rule" d="M12 38H825M12 101H825M12 164H825"/>
+<text x="12" y="76">101</text><text x="12" y="140">100</text>
+<g fill="none" stroke="currentColor">
+  <path d="M104 52h264v35H104zM562 52h264v35H562zM562 116h88v35h-88z"/>
+  <path fill="url(#hatch)" d="M104 116h176v35H104zM284 116h132v35H284z"/>
+  <path d="M416 116h88v35h-88z"/>
+</g>
+<g text-anchor="middle">
+  <text x="236" y="75">C × 6</text><text x="694" y="75">C × 6</text>
+  <text x="192" y="139">A × 4</text><text x="350" y="139">B × 3</text>
+  <text x="460" y="139">B × 2</text><text x="606" y="139">B × 2</text>
+</g>
+<path d="M12 181h24v16H12z" fill="url(#hatch)" stroke="currentColor"/>
+<text class="small" x="48" y="195">Filled at 100, oldest order first. The limit of 101 is never reached.</text>
 </svg>
