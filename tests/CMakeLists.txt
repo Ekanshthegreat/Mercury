@@ -27,3 +27,4 @@ mercury_add_test(test_tape_io)
 mercury_add_test(test_gateway)
 
 mercury_add_test(test_order_book_allocation)
+mercury_add_test(test_pretrade)

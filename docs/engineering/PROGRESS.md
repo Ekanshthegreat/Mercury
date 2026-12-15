@@ -93,3 +93,15 @@ then one focused quantity-safety change. No main merge or public deployment.
   remains to be checked after pushing. No core matching code changed.
 - Next: batched timing/clock overhead, then a measured storage change. CUDA
   remains behind correctness and actual NVIDIA validation gates.
+
+### Software reference for the pre-trade hardware track
+
+- Added a fixed 28-byte normalized limit-order contract and stateless C++ risk
+  oracle. Numeric reject codes/order, signed-engine bounds and tick-notional
+  overflow handling are explicit in [PRETRADE.md](../PRETRADE.md).
+- Checks cover malformed frames, exact limits, near-int64-max products, reject
+  ordering and 10,000 safely multiplied reference combinations.
+- All 11 CTest entries pass in Release (2.14 s) and ASan/UBSan (14.87 s).
+- The gateway/matcher are unchanged. This is the future RTL reference, not an
+  implemented FPGA, RTL simulation or a hardware latency claim.
+- Next: export common test vectors, then implement and simulate ready/valid RTL.
