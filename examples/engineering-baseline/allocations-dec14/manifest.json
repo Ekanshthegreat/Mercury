@@ -1,0 +1,11 @@
+{
+  "revision": "b0ef0c0917cf2a071c554800aae93153b2b9ab70",
+  "working_tree_dirty": true,
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "build": "Release, -O3 -DNDEBUG; warnings as errors; sanitizers off",
+  "binary_sha256": "e970f73cf7e4b44181bfb1bf9055552a08cb33fe1e68509a9379fbfb302c2207",
+  "probe_sha256": "552a2ce33f6eb81fd5d480989766126b90ead33440c444237c7f2758902c0902",
+  "counts": "ordinary C++ new/new[] only; setup and formatting excluded; results are library/workload specific; no timing or speedup conclusion"
+}

@@ -10,7 +10,10 @@ target_link_libraries(bench_submit_latency PRIVATE mercury_engine)
 
 add_executable(bench_mixed bench_mixed.cpp)
 target_link_libraries(bench_mixed PRIVATE mercury_engine)
+add_executable(bench_allocations bench_allocations.cpp)
+target_link_libraries(bench_allocations PRIVATE mercury_engine)
 if(MERCURY_BUILD_TESTS)
+    add_test(NAME allocation_workload_smoke COMMAND bench_allocations)
     add_test(NAME mixed_workload_smoke COMMAND bench_mixed
         ${CMAKE_CURRENT_BINARY_DIR}/mixed-smoke.csv 100 10)
 endif()

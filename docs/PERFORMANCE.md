@@ -118,3 +118,17 @@ strongly quantized by the local clock. They establish a reproducible workload,
 not an optimization result, service throughput or a latency guarantee.
 Allocation counts, larger matching sweeps and independently paced network load
 remain separate measurements.
+
+## Allocation probe
+
+Run `./build/benchmarks/bench_allocations`. Setup, invariant checks and CSV
+formatting are outside counting. The measured operation includes constructing
+and destroying its return value. Output counts ordinary C++ new/new[] calls and
+requested bytes, not direct malloc, over-aligned new, live memory or timing.
+Counts depend on the standard library and build.
+
+The first AppleClang/libc++ Release run observed 3 calls for resting insertion,
+1 for a partial market fill and 5 for a ten-level sweep. Cancel/reduce made no
+counted calls in these cases. See the saved baseline under
+`examples/engineering-baseline/allocations-dec14/`. Trade-result vectors must
+be included in a future claim of allocation-free matching.
