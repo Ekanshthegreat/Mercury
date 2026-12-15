@@ -77,3 +77,13 @@ MERCURY_TEST(small_domain_matches_direct_integer_arithmetic) {
     }
 }
 MERCURY_MAIN()
+
+MERCURY_TEST(limit_vectors_match_wire_layout) {
+    MERCURY_CHECK(encode_limit(false, 7, 100, 50) == golden());
+    constexpr auto sell = encode_limit(true, 0x0102030405060708ULL, 256, 257);
+    static_assert(sell[2] == std::byte{1});
+    for (unsigned i = 0; i < 8; ++i)
+        MERCURY_CHECK(sell[4 + i] == static_cast<std::byte>(i + 1));
+    MERCURY_CHECK(evaluate(sell, Limits{256, 256, 257, 65792}) == Decision::Accept);
+    MERCURY_CHECK(evaluate(sell, Limits{256, 256, 257, 65791}) == Decision::Notional);
+}

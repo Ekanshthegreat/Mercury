@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -18,6 +19,18 @@ enum class Decision : std::uint8_t {
     Accept = 0, InvalidLimits = 1, Length = 2, Version = 3, Opcode = 4,
     Side = 5, Reserved = 6, OrderId = 7, Price = 8, Quantity = 9, Notional = 10
 };
+
+// Produce portable test vectors for the hardware filter, independent of host layout.
+inline constexpr std::array<std::byte, frame_bytes> encode_limit(
+    bool sell, std::uint64_t id, std::uint64_t price, std::uint64_t quantity) noexcept {
+    std::array<std::byte, frame_bytes> frame{std::byte{1}, std::byte{1}, static_cast<std::byte>(sell)};
+    std::size_t offset = 4;
+    for (const auto word : {id, price, quantity}) {
+        for (int shift = 56; shift >= 0; shift -= 8)
+            frame[offset++] = static_cast<std::byte>((word >> shift) & 0xff);
+    }
+    return frame;
+}
 
 inline std::uint64_t read_u64(std::span<const std::byte> frame, std::size_t offset) noexcept {
     std::uint64_t value = 0;
