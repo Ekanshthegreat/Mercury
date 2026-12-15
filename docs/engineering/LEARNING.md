@@ -127,3 +127,12 @@ new and direct malloc remain outside its scope. The ten-level sweep allocates
 while growing its trade-result vector. Replacing resting-order nodes alone would
 therefore not establish allocation-free matching. Requested bytes also do not
 equal retained memory, RSS or elapsed time.
+
+## Software oracle before RTL
+
+A normalized frame has fixed byte offsets and explicit byte order; C++ struct
+layout would introduce host padding and endianness. The oracle specifies reject
+priority as well as acceptance, so software and hardware agree when several
+fields are invalid. Integer multiplication can wrap before a limit comparison;
+checking division after rejecting zero quantity avoids that overflow. A stateless
+quantity/notional filter does not reserve positions or replace session controls.
