@@ -33,35 +33,3 @@
     drawing.style.removeProperty("--depth-y");
   });
 })();
-
-// Sweep the static opening asks. Prices are offsets from the midpoint.
-(() => {
-  const asks = [...document.querySelectorAll(".depth-level")]
-    .filter(level => Number(level.dataset.tick) > 0)
-    .sort((a, b) => Number(a.dataset.tick) - Number(b.dataset.tick));
-  if (!asks.length) return;
-  const slider = document.querySelector("#shares");
-  slider.max = asks.reduce((total, level) => total + Number(level.dataset.size), 0);
-  slider.value = Math.min(750, Number(slider.max));
-  function quote() {
-    const quantity = slider.valueAsNumber;
-    let remaining = quantity;
-    let cost = 0;
-    let count = 0;
-    for (const level of asks) {
-      const take = Math.min(remaining, Number(level.dataset.size));
-      level.classList.toggle("taken", take > 0);
-      if (take) count++;
-      cost += take * Number(level.dataset.tick);
-      remaining -= take;
-    }
-    document.querySelector("#size").value = quantity.toLocaleString("en-US");
-    document.querySelector("#fill").value =
-      count + (count === 1 ? " level" : " levels") +
-      " · avg +" + (cost / quantity).toFixed(2) + " ticks vs mid";
-  }
-  slider.addEventListener("input", quote);
-  quote();
-  document.querySelector("#baseline").hidden = true;
-  document.querySelector("#sweep").hidden = false;
-})();

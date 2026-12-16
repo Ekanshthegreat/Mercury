@@ -20,18 +20,11 @@
           ><svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M3 26V8L16 22 29 8V26M3 3L16 17 29 3" /></svg
           ><span>MERCURY</span></a
-        ><a href="lab/">Experiments</a>
+        ><a href="#baseline">Results ↓</a>
       </header>
       <figure class="book-sculpture">
         <!-- BOOK_GRAPHIC -->
-        <figcaption>
-          <span id="baseline">BASELINE BOOK / CUMULATIVE DEPTH</span>
-          <div id="sweep" hidden>
-            <label for="shares">Buy <output id="size" for="shares"></output> shares</label>
-            <input id="shares" type="range" min="1" step="1" value="750" />
-            <output id="fill" for="shares" aria-live="polite"></output>
-          </div>
-        </figcaption>
+        <figcaption>BASELINE BOOK / CUMULATIVE DEPTH</figcaption>
       </figure>
       <section class="mercury-intro">
         <h1>Mercury</h1>
@@ -52,5 +45,17 @@
         >
       </footer>
     </main>
+    <section class="results" id="baseline" aria-labelledby="result-title">
+      <h2 id="result-title">The cost of waiting</h2>
+      <p>Buying immediately filled every share. Spreading the order over a minute
+      lowered average cost, but some orders missed the deadline.</p>
+      <table>
+        <caption><!-- RUN_COUNT --> synthetic baseline runs per strategy · 2,000 shares per order</caption>
+        <thead><tr><th scope="col">Strategy</th><th scope="col">Mean cost</th><th scope="col">95th pct.</th><th scope="col">Mean fill</th></tr></thead>
+        <tbody><!-- BASELINE_ROWS --></tbody>
+      </table>
+      <p class="units">Costs in ticks per requested share, including a 10-tick penalty for each unfilled share. Lower is better.</p>
+      <nav aria-label="Experiment data"><a href="lab/">Full experiment ↗</a><a href="lab/runs.csv" download>Individual runs (CSV)</a></nav>
+    </section>
   </body>
 </html>
