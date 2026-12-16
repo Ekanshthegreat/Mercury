@@ -24,7 +24,14 @@
       </header>
       <figure class="book-sculpture">
         <!-- BOOK_GRAPHIC -->
-        <figcaption>BASELINE BOOK / CUMULATIVE DEPTH</figcaption>
+        <figcaption>
+          <span id="baseline">BASELINE BOOK / CUMULATIVE DEPTH</span>
+          <div id="sweep" hidden>
+            <label for="shares">Buy <output id="size" for="shares"></output> shares</label>
+            <input id="shares" type="range" min="1" step="1" value="750" />
+            <output id="fill" for="shares" aria-live="polite"></output>
+          </div>
+        </figcaption>
       </figure>
       <section class="mercury-intro">
         <h1>Mercury</h1>
