@@ -30,7 +30,7 @@ def draw_book(config):
             edge = '#171e26' if side < 0 else '#303d4a'
             cap = 'url(#bid-top)' if side < 0 else 'url(#ask-top)'
             svg.append(f'<path d="M{x-width} {y}L{x+width} {y}L{x+width+30} {y-18}L{x-width+30} {y-18}Z" fill="#05080c" opacity=".4" filter="url(#book-shadow)"/>')
-            svg.append(f'<g class="depth-level"><title>{side_name} {tick:+g} ticks: {depth * quantity:,} cumulative shares</title>')
+            svg.append(f'<g class="depth-level" data-tick="{tick}" data-size="{quantity}"><title>{side_name} {tick:+g} ticks: {depth * quantity:,} cumulative shares</title>')
             svg.append(f'<path d="M{x-width} {top}L{x} {top+13}V{y+13}L{x-width} {y}Z" fill="{front}" stroke="#8794a3" stroke-opacity=".32" stroke-width=".6"/>')
             svg.append(f'<path d="M{x} {top+13}L{x+width} {top}V{y}L{x} {y+13}Z" fill="{edge}" stroke="#8794a3" stroke-opacity=".26" stroke-width=".6"/>')
             svg.append(f'<path d="M{x-width} {top}L{x} {top-13}L{x+width} {top}L{x} {top+13}Z" fill="{cap}" stroke="#c0ccd9" stroke-opacity=".4" stroke-width=".6"/>')
