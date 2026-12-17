@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 from build_docs import build as build_docs
 from book_illustration import draw_book
+from report import render
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,15 +38,24 @@ def build(out):
         index = index.replace(f'<!-- {name} -->', value)
     (out / 'index.html').write_text(index)
     shutil.copytree(reference, out / 'lab', dirs_exist_ok=True)
-    lab = (reference / 'report.html').read_text().replace(
-        '<nav aria-label="Project documentation">',
-        '<nav aria-label="Project documentation"><a href="../">Website</a> · '
-        '<a href="../docs/">Handbook</a> · ', 1)
-    (out / 'lab/index.html').write_text(lab)
+    report = render(out / 'lab').read_text()
+
+    def linked_report(prefix):
+        start = '<nav aria-label="Project documentation">'
+        return report.replace(start, start + f'[<a href="{prefix}">Mercury</a>] '
+                              f'[<a href="{prefix}docs/">Manual</a>] ', 1).replace(
+            'https://github.com/Ekanshthegreat/Mercury/blob/main/docs/EXPERIMENTS.md',
+            prefix + 'docs/experiments.html').replace(
+            'https://github.com/Ekanshthegreat/Mercury/blob/main/docs/TAPES.md',
+            prefix + 'docs/tapes.html')
+
+    for name in ('index.html', 'report.html'):
+        (out / 'lab' / name).write_text(linked_report('../'))
     # Preserve existing public report and raw-data URLs bookmarked before the redesign.
     for source in reference.iterdir():
         if source.is_file(): shutil.copyfile(source, out / source.name)
         elif source.is_dir(): shutil.copytree(source, out / source.name, dirs_exist_ok=True)
+    (out / 'report.html').write_text(linked_report('./'))
     build_docs(out / 'docs')
     (out / '.nojekyll').touch()
     print(f'Mercury website ready at {out}')

@@ -18,12 +18,12 @@
 html[data-theme="light"] {
   color-scheme: light;
   --bg: #fff;
-  --sidebar: #f5f6f8;
-  --text: #333b48;
-  --heading: #202632;
+  --sidebar: #fff;
+  --text: #111;
+  --heading: #000;
   --muted: #6e7889;
   --line: #19202d18;
-  --link: #28689e;
+  --link: #0000bc;
   --code: #f1f3f6;
 }
 * {
@@ -458,3 +458,12 @@ article hr {
     font-size: 13px;
   }
 }
+
+:root { font: 17px/1.35 "Times New Roman", Times, serif; }
+.docs-brand { font: bold 1.5em "Times New Roman", Times, serif; letter-spacing: normal; }
+.docs-header nav a, article a, #sidebar nav a { color: var(--link); text-decoration: underline; }
+article > h1 { font-size: 1.65em; margin-bottom: .5em; letter-spacing: normal; }
+article h2 { font-size: 1.25em; margin: 1em 0 .25em; }
+article p { margin: .6em 0; }
+article pre { border-radius: 0; }
+@media (min-width: 900px) { main { max-width: 44em; } }
