@@ -3,48 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mercury · The cost of waiting to trade</title>
+<title>Mercury — A limit order book simulator</title>
 <link rel="stylesheet" href="site.css">
-<link rel="icon" href="mark.svg">
 </head>
 <body>
-<header><a class="brand" href="./">Mercury</a>
-<nav><a href="docs/">Handbook</a><a href="lab/">Full report</a><a href="https://github.com/Ekanshthegreat/Mercury">GitHub ↗</a></nav></header>
+<header>
+<h1>Mercury<br><span>A limit order book simulator for execution research</span></h1>
+<a href="https://github.com/Ekanshthegreat">Ekansh Chawla</a>
+<p>[<a href="https://github.com/Ekanshthegreat/Mercury">Source</a>]
+[<a href="docs/">Manual</a>]
+[<a href="lab/">Experimental results</a>]
+[<a href="docs/quickstart.html">Installation</a>]</p>
+</header>
+<hr>
 <main>
-<article>
-<div class="kicker">Market microstructure &nbsp; / &nbsp; Execution study</div>
-<h1>The cost of waiting to trade</h1>
-<p class="lead">When does a buyer save money by joining the queue? We compared five ways to buy 2,000 shares in one minute using Mercury’s C++20 limit order book.</p>
-<p class="byline">Ekansh Chawla &emsp; · &emsp; Simulation study</p>
-<figure>
-<figcaption><b>Fig. 1</b> Mean execution cost <span>Ticks per requested share · lower is better</span></figcaption>
-<div class="key"><i></i>Baseline <i class="stress"></i>Selected stress scenario</div>
-<!-- PLOT -->
-</figure>
-<h2>Why the ranking changes</h2>
-<p>In the baseline, passive orders filled only <strong><!-- FILL --></strong> of the requested shares on average. Each unfilled share incurred a ten-tick penalty. Buying immediately cost more than following the volume of trades, but filled the entire order.</p>
-<p>In the stress scenario, passive orders filled completely on average and paid less than the arrival midpoint. The negative cost measures that price improvement. It says nothing about the value of the shares after execution.</p>
+<h2>Overview</h2>
+<p>Mercury is a C++20 program for comparing order execution algorithms. It replays
+a sequence of submissions and cancellations against a separate limit order book
+for each algorithm. The external orders arrive in the same order in each run,
+but the books can diverge as the algorithms trade.</p>
+<p>The matching engine uses price and time priority. It can also run as a
+<a href="docs/gateway.html">TCP server</a> with a command journal.
+See the <a href="docs/architecture.html">implementation notes</a> and
+<a href="docs/performance.html">timing experiments</a>.</p>
+<h2>Example experiment</h2>
+<p>Consider a buy order for 2,000 shares to be completed in 60 seconds.
+Is it cheaper to cross the spread immediately or wait for other traders
+to sell into a resting bid?</p>
+<p>Table 1 gives averages over <!-- RUN_COUNT --> synthetic market sequences per scenario.
+Cost is measured relative to the initial midpoint. At the deadline, any
+unfilled shares are marked to the final midpoint and charged an additional
+10 ticks each.</p>
 <table id="baseline">
-<caption><b>Table 1</b> Cost and completion by strategy</caption>
-<thead><tr><td></td><th colspan="2" scope="colgroup">Baseline</th><th colspan="2" scope="colgroup">Stress</th></tr>
-<tr><th scope="col">Strategy</th><th>Ticks</th><th>Fill</th><th>Ticks</th><th>Fill</th></tr></thead>
-<tbody><!-- ROWS --></tbody></table>
-<h2>Study design</h2>
-<p>Within each scenario, every strategy faced the same <!-- RUN_COUNT --> synthetic event sequences in separate books. TWAP divides the order over time. The volume strategy targets 15% of observed trades. The adaptive strategy switches between posting and crossing the spread.</p>
-<p>We chose the stress scenario from 32 candidates using TWAP’s worst 5% of outcomes on separate training seeds. That choice puts TWAP at a deliberate disadvantage. These results describe the simulator and its assumptions.</p>
-<p><a href="docs/experiments.html">Read the protocol and cost formula →</a></p>
-</article>
-<aside>
-<h3>Reproduce</h3>
-<a href="lab/">Experiment report</a>
-<a href="lab/manifest.json">Run configuration</a>
-<a href="lab/runs.csv" download>Individual runs ↓</a>
-<a href="lab/summary.csv" download>Summary CSV ↓</a>
-<h3>Engine</h3>
-<a href="docs/quickstart.html">Build locally</a>
-<a href="docs/architecture.html">Order matching</a>
-<a href="docs/performance.html">Benchmarks</a>
-</aside>
+<caption>Table 1. Mean cost (ticks per share) and fraction filled.</caption>
+<thead><tr><td></td><th colspan="2">Baseline</th><th colspan="2">Stress case</th></tr>
+<tr><th>Strategy</th><th>Cost</th><th>Filled</th><th>Cost</th><th>Filled</th></tr></thead>
+<tbody><!-- ROWS --></tbody>
+</table>
+<p>The passive strategy filled only <!-- FILL --> of the baseline order on average.
+The penalty alone therefore contributed about 4.15 ticks per requested share.
+In the stress case it filled the entire order below the initial midpoint on average.</p>
+<p><em>Selection effect.</em> The stress case was chosen from 32 candidates
+to maximize the average cost of the worst 5% of time-weighted (TWAP) executions
+on separate training runs. The comparison is conditional on that choice.</p>
+<h2>Reproducing the experiment</h2>
+<p>After <a href="docs/quickstart.html">building Mercury</a>, run the following
+commands from the repository root.</p>
+<pre><code>./build/mercury_experiment stress --out results/reference \
+    --runs 128 --candidates 32 --training-runs 32 --workers 4
+python3 scripts/report.py results/reference</code></pre>
+<ul>
+<li><a href="docs/experiments.html">Experimental protocol and cost definition</a></li>
+<li><a href="lab/manifest.json">Parameters and random seeds</a> (JSON)</li>
+<li>CSV files:
+<a href="lab/runs.csv">individual trials</a>,
+<a href="lab/summary.csv">summary statistics</a>,
+<a href="lab/paired_uncertainty.csv">paired bootstrap intervals</a></li>
+</ul>
 </main>
-<footer>Mercury &nbsp; / &nbsp; <a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE">MIT license</a></footer>
-</body></html>
+<hr>
+<small>Mercury is distributed under the <a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE">MIT license</a>.</small>
+</body>
+</html>
