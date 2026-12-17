@@ -1,61 +1,50 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta
-      name="description"
-      content="Mercury: a C++20 matching engine, durable TCP gateway and execution simulator."
-    />
-    <meta name="theme-color" content="#111214" />
-    <title>Mercury — Matching engine & execution simulator</title>
-    <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="site.css" />
-    <script src="depth.js" defer></script>
-  </head>
-  <body>
-    <main class="mercury-cover">
-      <header class="mercury-masthead">
-        <a href="./" aria-label="Mercury home"
-          ><svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M3 26V8L16 22 29 8V26M3 3L16 17 29 3" /></svg
-          ><span>MERCURY</span></a
-        ><a href="#baseline">Results ↓</a>
-      </header>
-      <figure class="book-sculpture">
-        <!-- BOOK_GRAPHIC -->
-        <figcaption>BASELINE BOOK / CUMULATIVE DEPTH</figcaption>
-      </figure>
-      <section class="mercury-intro">
-        <h1>Mercury</h1>
-        <p>A C++20 matching engine<br />and execution simulator.</p>
-        <nav aria-label="Project links">
-          <a
-            class="source-link"
-            href="https://github.com/Ekanshthegreat/Mercury"
-            >Source code</a
-          ><a href="docs/">Documentation</a>
-        </nav>
-      </section>
-      <footer class="mercury-colophon">
-        <a href="docs/architecture.html">Price–time priority</a
-        ><span>TCP / Journal / Replay</span
-        ><a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE"
-          >MIT license</a
-        >
-      </footer>
-    </main>
-    <section class="results" id="baseline" aria-labelledby="result-title">
-      <h2 id="result-title">The cost of waiting</h2>
-      <p>Buying immediately filled every share. Spreading the order over a minute
-      lowered average cost, but some orders missed the deadline.</p>
-      <table>
-        <caption><!-- RUN_COUNT --> synthetic baseline runs per strategy · 2,000 shares per order</caption>
-        <thead><tr><th scope="col">Strategy</th><th scope="col">Mean cost</th><th scope="col">95th pct.</th><th scope="col">Mean fill</th></tr></thead>
-        <tbody><!-- BASELINE_ROWS --></tbody>
-      </table>
-      <p class="units">Costs in ticks per requested share, including a 10-tick penalty for each unfilled share. Lower is better.</p>
-      <nav aria-label="Experiment data"><a href="lab/">Full experiment ↗</a><a href="lab/runs.csv" download>Individual runs (CSV)</a></nav>
-    </section>
-  </body>
-</html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercury · The cost of waiting to trade</title>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="mark.svg">
+</head>
+<body>
+<header><a class="brand" href="./">Mercury</a>
+<nav><a href="docs/">Handbook</a><a href="lab/">Full report</a><a href="https://github.com/Ekanshthegreat/Mercury">GitHub ↗</a></nav></header>
+<main>
+<article>
+<div class="kicker">Market microstructure &nbsp; / &nbsp; Execution study</div>
+<h1>The cost of waiting to trade</h1>
+<p class="lead">When does a buyer save money by joining the queue? We compared five ways to buy 2,000 shares in one minute using Mercury’s C++20 limit order book.</p>
+<p class="byline">Ekansh Chawla &emsp; · &emsp; Simulation study</p>
+<figure>
+<figcaption><b>Fig. 1</b> Mean execution cost <span>Ticks per requested share · lower is better</span></figcaption>
+<div class="key"><i></i>Baseline <i class="stress"></i>Selected stress scenario</div>
+<!-- PLOT -->
+</figure>
+<h2>Why the ranking changes</h2>
+<p>In the baseline, passive orders filled only <strong><!-- FILL --></strong> of the requested shares on average. Each unfilled share incurred a ten-tick penalty. Buying immediately cost more than following the volume of trades, but filled the entire order.</p>
+<p>In the stress scenario, passive orders filled completely on average and paid less than the arrival midpoint. The negative cost measures that price improvement. It says nothing about the value of the shares after execution.</p>
+<table id="baseline">
+<caption><b>Table 1</b> Cost and completion by strategy</caption>
+<thead><tr><td></td><th colspan="2" scope="colgroup">Baseline</th><th colspan="2" scope="colgroup">Stress</th></tr>
+<tr><th scope="col">Strategy</th><th>Ticks</th><th>Fill</th><th>Ticks</th><th>Fill</th></tr></thead>
+<tbody><!-- ROWS --></tbody></table>
+<h2>Study design</h2>
+<p>Within each scenario, every strategy faced the same <!-- RUN_COUNT --> synthetic event sequences in separate books. TWAP divides the order over time. The volume strategy targets 15% of observed trades. The adaptive strategy switches between posting and crossing the spread.</p>
+<p>We chose the stress scenario from 32 candidates using TWAP’s worst 5% of outcomes on separate training seeds. That choice puts TWAP at a deliberate disadvantage. These results describe the simulator and its assumptions.</p>
+<p><a href="docs/experiments.html">Read the protocol and cost formula →</a></p>
+</article>
+<aside>
+<h3>Reproduce</h3>
+<a href="lab/">Experiment report</a>
+<a href="lab/manifest.json">Run configuration</a>
+<a href="lab/runs.csv" download>Individual runs ↓</a>
+<a href="lab/summary.csv" download>Summary CSV ↓</a>
+<h3>Engine</h3>
+<a href="docs/quickstart.html">Build locally</a>
+<a href="docs/architecture.html">Order matching</a>
+<a href="docs/performance.html">Benchmarks</a>
+</aside>
+</main>
+<footer>Mercury &nbsp; / &nbsp; <a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE">MIT license</a></footer>
+</body></html>
