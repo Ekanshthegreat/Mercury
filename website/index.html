@@ -1,61 +1,67 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta
-      name="description"
-      content="Mercury: a C++20 matching engine, durable TCP gateway and execution simulator."
-    />
-    <meta name="theme-color" content="#111214" />
-    <title>Mercury — Matching engine & execution simulator</title>
-    <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="site.css" />
-    <script src="depth.js" defer></script>
-  </head>
-  <body>
-    <main class="mercury-cover">
-      <header class="mercury-masthead">
-        <a href="./" aria-label="Mercury home"
-          ><svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M3 26V8L16 22 29 8V26M3 3L16 17 29 3" /></svg
-          ><span>MERCURY</span></a
-        ><a href="#baseline">Results ↓</a>
-      </header>
-      <figure class="book-sculpture">
-        <!-- BOOK_GRAPHIC -->
-        <figcaption>BASELINE BOOK / CUMULATIVE DEPTH</figcaption>
-      </figure>
-      <section class="mercury-intro">
-        <h1>Mercury</h1>
-        <p>A C++20 matching engine<br />and execution simulator.</p>
-        <nav aria-label="Project links">
-          <a
-            class="source-link"
-            href="https://github.com/Ekanshthegreat/Mercury"
-            >Source code</a
-          ><a href="docs/">Documentation</a>
-        </nav>
-      </section>
-      <footer class="mercury-colophon">
-        <a href="docs/architecture.html">Price–time priority</a
-        ><span>TCP / Journal / Replay</span
-        ><a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE"
-          >MIT license</a
-        >
-      </footer>
-    </main>
-    <section class="results" id="baseline" aria-labelledby="result-title">
-      <h2 id="result-title">The cost of waiting</h2>
-      <p>Buying immediately filled every share. Spreading the order over a minute
-      lowered average cost, but some orders missed the deadline.</p>
-      <table>
-        <caption><!-- RUN_COUNT --> synthetic baseline runs per strategy · 2,000 shares per order</caption>
-        <thead><tr><th scope="col">Strategy</th><th scope="col">Mean cost</th><th scope="col">95th pct.</th><th scope="col">Mean fill</th></tr></thead>
-        <tbody><!-- BASELINE_ROWS --></tbody>
-      </table>
-      <p class="units">Costs in ticks per requested share, including a 10-tick penalty for each unfilled share. Lower is better.</p>
-      <nav aria-label="Experiment data"><a href="lab/">Full experiment ↗</a><a href="lab/runs.csv" download>Individual runs (CSV)</a></nav>
-    </section>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercury — A limit order book simulator</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+<h1>Mercury<br><span>A limit order book simulator for execution research</span></h1>
+<a href="https://github.com/Ekanshthegreat">Ekansh Chawla</a>
+<p>[<a href="https://github.com/Ekanshthegreat/Mercury">Source</a>]
+[<a href="docs/">Manual</a>]
+[<a href="lab/">Experimental results</a>]
+[<a href="docs/quickstart.html">Installation</a>]</p>
+</header>
+<hr>
+<main>
+<h2>Overview</h2>
+<p>Mercury is a C++20 program for comparing order execution algorithms. It replays
+a sequence of submissions and cancellations against a separate limit order book
+for each algorithm. The external orders arrive in the same order in each run,
+but the books can diverge as the algorithms trade.</p>
+<p>The matching engine uses price and time priority. It can also run as a
+<a href="docs/gateway.html">TCP server</a> with a command journal.
+See the <a href="docs/architecture.html">implementation notes</a> and
+<a href="docs/performance.html">timing experiments</a>.</p>
+<h2>Example experiment</h2>
+<p>Consider a buy order for 2,000 shares to be completed in 60 seconds.
+Is it cheaper to cross the spread immediately or wait for other traders
+to sell into a resting bid?</p>
+<p>Table 1 gives averages over <!-- RUN_COUNT --> synthetic market sequences per scenario.
+Cost is measured relative to the initial midpoint. At the deadline, any
+unfilled shares are marked to the final midpoint and charged an additional
+10 ticks each.</p>
+<table id="baseline">
+<caption>Table 1. Mean cost (ticks per share) and fraction filled.</caption>
+<thead><tr><td></td><th colspan="2">Baseline</th><th colspan="2">Stress case</th></tr>
+<tr><th>Strategy</th><th>Cost</th><th>Filled</th><th>Cost</th><th>Filled</th></tr></thead>
+<tbody><!-- ROWS --></tbody>
+</table>
+<p>The passive strategy filled only <!-- FILL --> of the baseline order on average.
+The penalty alone therefore contributed about 4.15 ticks per requested share.
+In the stress case it filled the entire order below the initial midpoint on average.</p>
+<p><em>Selection effect.</em> The stress case was chosen from 32 candidates
+to maximize the average cost of the worst 5% of time-weighted (TWAP) executions
+on separate training runs. The comparison is conditional on that choice.</p>
+<h2>Reproducing the experiment</h2>
+<p>After <a href="docs/quickstart.html">building Mercury</a>, run the following
+commands from the repository root.</p>
+<pre><code>./build/mercury_experiment stress --out results/reference \
+    --runs 128 --candidates 32 --training-runs 32 --workers 4
+python3 scripts/report.py results/reference</code></pre>
+<ul>
+<li><a href="docs/experiments.html">Experimental protocol and cost definition</a></li>
+<li><a href="lab/manifest.json">Parameters and random seeds</a> (JSON)</li>
+<li>CSV files:
+<a href="lab/runs.csv">individual trials</a>,
+<a href="lab/summary.csv">summary statistics</a>,
+<a href="lab/paired_uncertainty.csv">paired bootstrap intervals</a></li>
+</ul>
+</main>
+<hr>
+<small>Mercury is distributed under the <a href="https://github.com/Ekanshthegreat/Mercury/blob/main/LICENSE">MIT license</a>.</small>
+</body>
 </html>
