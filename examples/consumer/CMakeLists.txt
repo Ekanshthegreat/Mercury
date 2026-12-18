@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.21)
+project(TradeExample LANGUAGES CXX)
+find_package(Mercury CONFIG REQUIRED)
+add_executable(match main.cpp)
+target_link_libraries(match PRIVATE Mercury::engine)
+enable_testing()
+add_test(NAME fifo COMMAND match)

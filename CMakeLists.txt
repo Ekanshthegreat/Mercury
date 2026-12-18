@@ -63,10 +63,11 @@ add_library(mercury_engine
 )
 
 target_include_directories(mercury_engine PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
-    $<INSTALL_INTERFACE:include>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
 
-target_link_libraries(mercury_engine PUBLIC Threads::Threads mercury_warnings)
+target_link_libraries(mercury_engine PUBLIC Threads::Threads $<BUILD_INTERFACE:mercury_warnings>)
+target_compile_features(mercury_engine PUBLIC cxx_std_20)
+include(cmake/Install.cmake)
 
 target_compile_definitions(mercury_engine PUBLIC
     MERCURY_VERSION="${PROJECT_VERSION}")
