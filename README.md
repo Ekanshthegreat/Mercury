@@ -4,6 +4,8 @@ A C++20 limit order book with TCP order entry, journal recovery and repeatable e
 
 [Experiment report](https://ekanshthegreat.github.io/Mercury/lab/) · [Handbook](https://ekanshthegreat.github.io/Mercury/docs/) · [Benchmarks](docs/PERFORMANCE.md) · [CI](https://github.com/Ekanshthegreat/Mercury/actions/workflows/ci.yml)
 
+[Use the C++ engine in another project](examples/consumer/)
+
 ## Who gets filled first?
 
 ![A buy for seven at 101 fills four from A and three from B at 100. Two remain on B and six on C at 101.](docs/images/price-time.svg)
