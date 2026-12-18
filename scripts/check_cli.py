@@ -503,6 +503,23 @@ class ReportChecks(unittest.TestCase):
             writer.writeheader()
             writer.writerows(rows)
 
+    def test_rejects_impossible_summary_metrics(self):
+        path = self.directory / 'summary.csv'
+        original = path.read_bytes()
+        for field, value, message in [
+            ('mean_fill_rate', '1.01', 'Fill rate'),
+            ('mean_fill_rate', '-0.01', 'Fill rate'),
+            ('standard_error_ticks', '-1', 'Negative standard error'),
+            ('paired_se_vs_twap', '-1', 'Negative standard error'),
+        ]:
+            with self.subTest(field=field, value=value):
+                path.write_bytes(original)
+                self.rewrite('summary.csv', lambda fields, rows:
+                             (fields, [dict(rows[0], **{field: value}), *rows[1:]]))
+                with self.assertRaisesRegex(ValueError, message):
+                    render(self.directory)
+                self.assertFalse((self.directory / 'report.html').exists())
+
     def test_replay_uses_sorted_fills_from_only_the_first_evaluation_seed(self):
         manifest = json.loads((self.directory / 'manifest.json').read_text())
         seed = manifest['first_evaluation_seed']

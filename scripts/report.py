@@ -91,6 +91,10 @@ def render(directory):
     for row in rows:
         if any(not math.isfinite(float(row[key])) for key in numeric):
             raise ValueError('Non-finite summary')
+        if not 0 <= float(row['mean_fill_rate']) <= 1:
+            raise ValueError('Fill rate outside [0, 1]')
+        if any(float(row[k]) < 0 for k in ('standard_error_ticks', 'paired_se_vs_twap')):
+            raise ValueError('Negative standard error')
     keys = [(row['regime'], row['policy']) for row in rows]
     if len(keys) != len(set(keys)):
         raise ValueError('Duplicate summary policy/regime')
