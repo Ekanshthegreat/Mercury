@@ -130,7 +130,8 @@ class CliChecks(unittest.TestCase):
             from collections import defaultdict
             fills = defaultdict(lambda: [0, 0.0, 0.0])
             with (a/'fills.csv').open() as f:
-                for fill in csv.DictReader(f):
+                for seq, fill in enumerate(csv.DictReader(f), 1):
+                    self.assertEqual(int(fill["fill_sequence"]), seq)
                     key = (fill['regime'], fill['seed'], fill['policy'])
                     quantity = int(fill['quantity'])
                     fills[key][0] += quantity

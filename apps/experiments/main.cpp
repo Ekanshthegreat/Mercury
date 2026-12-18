@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <charconv>
 #include <filesystem>
 #include <fstream>
@@ -185,7 +186,9 @@ int main(int argc, char** argv) {
         summary << "regime,policy,runs,mean_ticks,standard_error_ticks,p95_ticks,cvar95_ticks,mean_"
                    "fill_rate,paired_mean_vs_twap,paired_se_vs_twap\n";
         traces << "regime,seed,policy,time_ns,filled_before,submitted_quantity,market,price,arrival_time_ns,arrived_quantity\n";
-        fill_output << "regime,seed,policy,time_ns,quantity,price,liquidity\n";
+        // File order spans independent trials and is distinct from simulation time.
+        std::uint64_t fill_sequence = 0;
+        fill_output << "regime,seed,policy,time_ns,quantity,price,liquidity,fill_sequence\n";
         market << "regime,seed,time_ns,type,order_id,price,quantity,reference_filled,mid_before,"
                   "mid_after\n";
         for (std::size_t index = 0; index < regimes.size(); ++index) {
@@ -218,7 +221,7 @@ int main(int argc, char** argv) {
                 for (const auto& fill : r.fills)
                     fill_output << name << ',' << t.seed << ',' << policy << ',' << fill.time << ','
                                 << fill.quantity << ',' << fill.price << ','
-                                << (fill.passive ? "maker" : "taker") << '\n';
+                                << (fill.passive ? "maker" : "taker") << ',' << ++fill_sequence << '\n';
                 for (const auto& event : t.external_events)
                     market << name << ',' << t.seed << ',' << event.t << ','
                            << static_cast<int>(event.type) << ',' << event.order_id << ','
