@@ -103,6 +103,18 @@ def render(directory):
     regimes = list(dict.fromkeys(row['regime'] for row in rows))
     if any(not re.fullmatch(r'[a-zA-Z0-9_-]+', name) for name in regimes):
         raise ValueError('Invalid regime name')
+    # Pairing on identical seeds means the average difference must equal
+    # the difference of means, up to rounding in the separate reductions.
+    twap = {r['regime']: float(r['mean_ticks']) for r in rows if r['policy'] == 'twap'}
+    for row in rows:
+        baseline = twap.get(row['regime'])
+        if baseline is None:
+            raise ValueError('Missing TWAP baseline')
+        delta = float(row['mean_ticks']) - baseline
+        if not math.isclose(float(row['paired_mean_vs_twap']), delta, abs_tol=1e-9):
+            raise ValueError('Inconsistent paired mean versus TWAP')
+        if row['policy'] == 'twap' and float(row['paired_se_vs_twap']) != 0:
+            raise ValueError('Nonzero TWAP self-comparison error')
     tails = read_intervals(directory, 'tail_uncertainty.csv', 'cvar95_lower_ticks', 'cvar95_upper_ticks', rows)
     paired = read_intervals(directory, 'paired_uncertainty.csv', 'mean_difference_lower_ticks', 'mean_difference_upper_ticks', rows)
     options, panels = [], []
