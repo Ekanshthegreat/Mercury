@@ -13,7 +13,12 @@ def execution_replay(directory, manifest, regimes):
     seed = manifest['first_evaluation_seed']
     traces = {regime: {} for regime in regimes}
     with source.open(newline='') as stream:
-        for row in csv.DictReader(stream):
+        reader = csv.DictReader(stream)
+        sequenced = 'fill_sequence' in (reader.fieldnames or [])
+        for expected, row in enumerate(reader, 1):
+            # The counter spans the entire file, including seeds we do not display.
+            if sequenced and row['fill_sequence'] != str(expected):
+                raise ValueError(f'Expected fill sequence {expected}')
             if int(row['seed']) != seed or row['regime'] not in traces:
                 continue
             time = int(row['time_ns']) / 1e9
@@ -27,6 +32,8 @@ def execution_replay(directory, manifest, regimes):
             total = 0
             for point in points:
                 total += point[1]
+                if total > manifest['execution']['quantity']:
+                    raise ValueError('Replay fills exceed parent quantity')
                 point[1] = total
     data = json.dumps(dict(traces=traces, regimes=regimes, quantity=manifest['execution']['quantity'],
                            seconds=manifest['execution']['horizon_ns'] / 1e9), allow_nan=False).replace('<', '\\u003c')

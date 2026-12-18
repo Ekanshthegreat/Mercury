@@ -130,7 +130,8 @@ class CliChecks(unittest.TestCase):
             from collections import defaultdict
             fills = defaultdict(lambda: [0, 0.0, 0.0])
             with (a/'fills.csv').open() as f:
-                for fill in csv.DictReader(f):
+                for seq, fill in enumerate(csv.DictReader(f), 1):
+                    self.assertEqual(int(fill["fill_sequence"]), seq)
                     key = (fill['regime'], fill['seed'], fill['policy'])
                     quantity = int(fill['quantity'])
                     fills[key][0] += quantity
@@ -517,6 +518,29 @@ class ReportChecks(unittest.TestCase):
         self.assertEqual(data['traces'], {'baseline': {'twap': [[1, 3], [2, 10]]}})
         self.assertEqual(data['quantity'], manifest['execution']['quantity'])
         self.assertEqual(data['seconds'], manifest['execution']['horizon_ns'] / 1e9)
+
+    def test_sequence_checked_before_seed_filter(self):
+        manifest = json.loads((self.directory / 'manifest.json').read_text())
+        seed = manifest['first_evaluation_seed']
+        for seq in ['1', '3', '']:
+            with self.subTest(sequence=seq):
+                (self.directory / 'fills.csv').write_text(
+                    'regime,seed,policy,time_ns,quantity,price,liquidity,fill_sequence\n'
+                    f'baseline,{seed},twap,0,1,10,maker,1\n'
+                    f'baseline,{seed + 1},twap,0,1,10,maker,{seq}\n')
+                with self.assertRaisesRegex(ValueError, 'Expected fill sequence 2'):
+                    execution_replay(self.directory, manifest, ['baseline'])
+
+    def test_replay_rejects_cumulative_overfill(self):
+        manifest = json.loads((self.directory / 'manifest.json').read_text())
+        seed = manifest['first_evaluation_seed']
+        size = manifest['execution']['quantity']
+        (self.directory / 'fills.csv').write_text(
+            'regime,seed,policy,time_ns,quantity,price,liquidity,fill_sequence\n'
+            f'baseline,{seed},twap,0,{size},10,maker,1\n'
+            f'baseline,{seed},twap,0,1,10,maker,2\n')
+        with self.assertRaisesRegex(ValueError, 'exceed parent quantity'):
+            execution_replay(self.directory, manifest, ['baseline'])
 
     def test_replay_is_optional_but_rejects_invalid_fills(self):
         manifest = json.loads((self.directory / 'manifest.json').read_text())

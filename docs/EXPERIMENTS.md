@@ -199,3 +199,10 @@ arrival traces, skipped decision ticks while an instruction is pending, and
 deadline expiry. Default zero retains the original summaries. Cancels and
 deadline closeout remain immediate. See [latency semantics and the paired
 comparison](LATENCY.md) before interpreting delayed results.
+
+### Fill order
+
+New `fills.csv` exports end with `fill_sequence`, starting at 1 per file.
+Use it to replay ties and detect missing rows within an export. Simulation time
+can restart between trials. Keep regime, seed and policy together when analyzing fills.
+Older exports omit this column.
