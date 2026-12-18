@@ -531,6 +531,17 @@ class ReportChecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Expected fill sequence 2'):
                     execution_replay(self.directory, manifest, ['baseline'])
 
+    def test_replay_rejects_cumulative_overfill(self):
+        manifest = json.loads((self.directory / 'manifest.json').read_text())
+        seed = manifest['first_evaluation_seed']
+        size = manifest['execution']['quantity']
+        (self.directory / 'fills.csv').write_text(
+            'regime,seed,policy,time_ns,quantity,price,liquidity,fill_sequence\n'
+            f'baseline,{seed},twap,0,{size},10,maker,1\n'
+            f'baseline,{seed},twap,0,1,10,maker,2\n')
+        with self.assertRaisesRegex(ValueError, 'exceed parent quantity'):
+            execution_replay(self.directory, manifest, ['baseline'])
+
     def test_replay_is_optional_but_rejects_invalid_fills(self):
         manifest = json.loads((self.directory / 'manifest.json').read_text())
         self.assertEqual(execution_replay(self.directory, manifest, ['baseline']), '')

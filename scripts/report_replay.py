@@ -32,6 +32,8 @@ def execution_replay(directory, manifest, regimes):
             total = 0
             for point in points:
                 total += point[1]
+                if total > manifest['execution']['quantity']:
+                    raise ValueError('Replay fills exceed parent quantity')
                 point[1] = total
     data = json.dumps(dict(traces=traces, regimes=regimes, quantity=manifest['execution']['quantity'],
                            seconds=manifest['execution']['horizon_ns'] / 1e9), allow_nan=False).replace('<', '\\u003c')
