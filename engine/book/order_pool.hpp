@@ -1,0 +1,67 @@
+#pragma once
+
+#include "engine/book/order_book.hpp"
+
+#include <limits>
+
+namespace mercury {
+
+// Single-writer storage. Handles belong to one pool. Only use a returned
+// pointer until its handle is released, even if the address stays the same.
+class OrderPool {
+public:
+    struct Handle {
+        std::size_t index;
+        std::uint64_t generation;
+    };
+
+    explicit OrderPool(std::size_t capacity) : slots_(capacity), free_head_(capacity) {
+        for (std::size_t i = capacity; i > 0; --i) {
+            slots_[i - 1].next = free_head_;
+            free_head_ = i - 1;
+        }
+    }
+
+    OrderPool(const OrderPool&) = delete;
+    OrderPool& operator=(const OrderPool&) = delete;
+
+    [[nodiscard]] std::optional<Handle> insert(const Order& order) noexcept {
+        if (free_head_ == slots_.size()) return std::nullopt;
+        const auto index = free_head_;
+        auto& slot = slots_[index];
+        free_head_ = slot.next;
+        slot.order = order;
+        return Handle{index, slot.generation};
+    }
+
+    [[nodiscard]] Order* get(Handle handle) noexcept {
+        if (handle.index >= slots_.size()) return nullptr;
+        auto& slot = slots_[handle.index];
+        if (!slot.order || slot.generation != handle.generation) return nullptr;
+        return &*slot.order;
+    }
+
+    [[nodiscard]] bool release(Handle handle) noexcept {
+        if (!get(handle)) return false;
+        auto& slot = slots_[handle.index];
+        slot.order.reset();
+        // Retire exhausted slots rather than making an old handle valid again.
+        if (slot.generation != std::numeric_limits<std::uint64_t>::max()) {
+            ++slot.generation;
+            slot.next = free_head_;
+            free_head_ = handle.index;
+        }
+        return true;
+    }
+
+private:
+    struct Slot {
+        std::optional<Order> order;
+        std::uint64_t generation{0};
+        std::size_t next{0};
+    };
+    std::vector<Slot> slots_;
+    std::size_t free_head_;
+};
+
+}  // namespace mercury
