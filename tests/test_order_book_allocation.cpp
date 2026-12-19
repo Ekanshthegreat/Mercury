@@ -2,6 +2,7 @@
 #include <new>
 
 #include "engine/book/order_book.hpp"
+#include "engine/book/order_pool.hpp"
 #include "tests/test_harness.hpp"
 
 namespace {
@@ -26,6 +27,18 @@ void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
 void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
 using namespace mercury;
+
+MERCURY_TEST(pool_recycles_slots_with_heap_allocations_disabled) {
+    OrderPool pool(2);
+    FailAllocation guard(0);
+    const auto first = pool.insert(Order{.id = 1}).value();
+    const auto second = pool.insert(Order{.id = 2}).value();
+    MERCURY_CHECK(pool.release(first));
+    const auto replacement = pool.insert(Order{.id = 3}).value();
+    MERCURY_CHECK(!pool.release(first));
+    MERCURY_CHECK(pool.release(second));
+    MERCURY_CHECK(pool.release(replacement));
+}
 
 MERCURY_TEST(failed_resting_insert_leaves_no_partial_order) {
     for (const Side side : {Side::Buy, Side::Sell}) {
