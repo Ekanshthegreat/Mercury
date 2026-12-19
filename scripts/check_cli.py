@@ -504,6 +504,42 @@ class ReportChecks(unittest.TestCase):
             writer.writeheader()
             writer.writerows(rows)
 
+    def test_rejects_impossible_summary_metrics(self):
+        path = self.directory / 'summary.csv'
+        original = path.read_bytes()
+        for field, value, message in [
+            ('mean_fill_rate', '1.01', 'Fill rate'),
+            ('mean_fill_rate', '-0.01', 'Fill rate'),
+            ('standard_error_ticks', '-1', 'Negative standard error'),
+            ('paired_se_vs_twap', '-1', 'Negative standard error'),
+        ]:
+            with self.subTest(field=field, value=value):
+                path.write_bytes(original)
+                self.rewrite('summary.csv', lambda fields, rows:
+                             (fields, [dict(rows[0], **{field: value}), *rows[1:]]))
+                with self.assertRaisesRegex(ValueError, message):
+                    render(self.directory)
+                self.assertFalse((self.directory / 'report.html').exists())
+
+    def test_rejects_stale_paired_mean(self):
+        self.rewrite('summary.csv', lambda fields, rows:
+                     (fields, [dict(rows[0], paired_mean_vs_twap='42'), *rows[1:]]))
+        with self.assertRaisesRegex(ValueError, 'Inconsistent paired mean'):
+            render(self.directory)
+
+    def test_requires_twap_in_each_regime(self):
+        self.rewrite('summary.csv', lambda fields, rows:
+                     (fields, [r for r in rows if (r['regime'], r['policy']) != ('selected', 'twap')]))
+        with self.assertRaisesRegex(ValueError, 'Missing TWAP'):
+            render(self.directory)
+
+    def test_rejects_uncertainty_in_twap_self_comparison(self):
+        self.rewrite('summary.csv', lambda fields, rows:
+                     (fields, [dict(r, paired_se_vs_twap='0.1') if r['policy'] == 'twap'
+                               else r for r in rows]))
+        with self.assertRaisesRegex(ValueError, 'Nonzero TWAP'):
+            render(self.directory)
+
     def test_replay_uses_sorted_fills_from_only_the_first_evaluation_seed(self):
         manifest = json.loads((self.directory / 'manifest.json').read_text())
         seed = manifest['first_evaluation_seed']
