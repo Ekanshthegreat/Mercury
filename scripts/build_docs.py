@@ -18,7 +18,7 @@ GROUPS = ([('Start here', [('index', 'Overview', 'website/handbook.md'), ('quick
            ('Work with it', [('operations', 'Services & storage', 'docs/OPERATIONS.md'), ('demo', 'Demo walkthrough', 'docs/DEMO.md')])]
           if NODE else
           [('Start here', [('index', 'Overview', 'website/handbook.md'), ('quickstart', 'Quickstart', 'website/quickstart.md')]),
-           ('The engine', [('architecture', 'Architecture', 'docs/ARCHITECTURE.md'), ('gateway', 'TCP & recovery', 'docs/GATEWAY.md'), ('performance', 'Performance', 'docs/PERFORMANCE.md')]),
+           ('The engine', [('library', 'C++ library', 'examples/consumer/README.md'), ('architecture', 'Architecture', 'docs/ARCHITECTURE.md'), ('gateway', 'TCP & recovery', 'docs/GATEWAY.md'), ('performance', 'Performance', 'docs/PERFORMANCE.md')]),
            ('The experiments', [('experiments', 'Experiment design', 'docs/EXPERIMENTS.md'), ('tapes', 'Event tapes', 'docs/TAPES.md'), ('latency', 'Latency study', 'docs/LATENCY.md')])])
 PAGES = [page for _, pages in GROUPS for page in pages]
 BY_SOURCE = {source.lower(): slug + '.html' for slug, _, source in PAGES}
