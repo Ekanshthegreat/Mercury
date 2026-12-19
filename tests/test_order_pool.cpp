@@ -33,4 +33,17 @@ MERCURY_TEST(stale_cancel_cannot_release_a_replacement) {
     }
 }
 
+MERCURY_TEST(identical_slots_in_different_books_do_not_share_ownership) {
+    OrderPool bids(1);
+    OrderPool asks(1);
+    const auto bid = bids.insert(Order{.id = 7}).value();
+    const auto ask = asks.insert(Order{.id = 8}).value();
+    MERCURY_CHECK_EQ(bid.index, ask.index);
+    MERCURY_CHECK_EQ(bid.generation, ask.generation);
+    MERCURY_CHECK(!asks.get(bid));
+    MERCURY_CHECK(!bids.release(ask));
+    MERCURY_CHECK_EQ(bids.get(bid)->id, OrderId{7});
+    MERCURY_CHECK_EQ(asks.get(ask)->id, OrderId{8});
+}
+
 MERCURY_MAIN()

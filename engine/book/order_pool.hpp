@@ -13,6 +13,7 @@ public:
     struct Handle {
         std::size_t index;
         std::uint64_t generation;
+        const OrderPool* owner{nullptr};
     };
 
     explicit OrderPool(std::size_t capacity) : slots_(capacity), free_head_(capacity) {
@@ -31,11 +32,11 @@ public:
         auto& slot = slots_[index];
         free_head_ = slot.next;
         slot.order = order;
-        return Handle{index, slot.generation};
+        return Handle{index, slot.generation, this};
     }
 
     [[nodiscard]] Order* get(Handle handle) noexcept {
-        if (handle.index >= slots_.size()) return nullptr;
+        if (handle.owner != this || handle.index >= slots_.size()) return nullptr;
         auto& slot = slots_[handle.index];
         if (!slot.order || slot.generation != handle.generation) return nullptr;
         return &*slot.order;
