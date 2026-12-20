@@ -4,7 +4,7 @@ The current C++20 book is single-writer, with a bounded nonblocking gateway,
 command journaling and a separate parallel simulation runner. Baseline: b0ef0c0.
 Release and sanitizer CI passed before this increment. CUDA is not implemented.
 
-## Ordered increments
+## Work areas
 
 1. **Measure allocation and clock cost.** Count allocation calls for insertion,
    partial fills, multi-level sweeps, cancellation and reduction. Keep counting
@@ -40,16 +40,25 @@ Release and sanitizer CI passed before this increment. CUDA is not implemented.
 9. **Release evidence.** One reproducible CPU optimization study and one separate
    GPU study, clean build commands, design notes and tested limits.
 
-## Measurement rule and hardware gate
+## Where to start in parallel
 
-The resume's 38% CPU reduction and 8.2x GPU speedup are invented planning examples,
-not pass criteria. Report actual results, including no improvement. Current local
-hardware has no NVIDIA device/toolchain; no rental or paid service is authorized.
-CPU work can proceed; a CUDA result requires actual external hardware access.
+**GPU replay.** Start at `compare_policies` in
+[experiment.cpp](../../engine/experiments/experiment.cpp). Pick two seeds and
+run every policy on each seed's tape. Save the event order, fills, fees and
+residual quantity per trial. Replay the trials in a different order and
+check that the outputs still agree by seed and policy. Events within a trial
+must stay ordered because a fill changes the next decision.
 
-## Current increment
+This small CPU fixture can be built independently of changes to order storage.
+Use it to validate a packed batch before writing a CUDA kernel. Report any
+capacity overflow explicitly. Include packing, transfers and synchronization
+in elapsed time. Publish raw results even when the CPU wins.
 
-`allocation-baseline` adds a standalone ordinary C++ new/new[] probe. Setup and
-report formatting are excluded from the counted region; result construction and
-destruction belong to the measured operation. Direct malloc, over-aligned new,
-and net retained memory are outside this probe. No timing or speedup claim follows.
+**Hardware risk checks.** Follow the [FPGA guide](../../hardware/fpga/README.md).
+A single request is enough to test admission. No simulator tape, GPU or live
+gateway is required.
+
+**CPU measurement.** The allocation probe counts ordinary C++ new/new[]
+calls during the operation, including result construction and destruction.
+Setup, reporting, direct malloc, over-aligned new and retained memory are
+outside this probe. Measure elapsed time separately.

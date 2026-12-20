@@ -26,7 +26,5 @@ Tests include a literal network-order frame, invalid fields, rejection priority,
 near-int64-max products and 10,000 price/quantity combinations checked against
 direct arithmetic in a safe small domain. No timing result follows from them.
 
-Next: a shared golden-vector export, then a SystemVerilog ready/valid pipeline
-and Verilator equivalence tests including stalls, reset and configuration
-changes. Position/exposure reservation and persistent session sequencing remain
-separate responsibilities. No hardware tool/runtime was installed in this step.
+See the [FPGA project guide](../hardware/fpga/README.md) for the first exercise,
+interface decisions and verification criteria.

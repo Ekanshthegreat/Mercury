@@ -21,3 +21,9 @@ __pycache__/
 
 # Generated public website
 /site/
+
+# Local FPGA simulation and synthesis output
+/hardware/fpga/**/obj_dir/
+/hardware/fpga/**/build/
+/hardware/fpga/**/*.vcd
+/hardware/fpga/**/*.fst
