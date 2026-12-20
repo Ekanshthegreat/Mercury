@@ -30,4 +30,4 @@ Open `results/demo/report.html` to compare fills, fees and unfilled quantity.
 Each strategy gets the same synthetic events in a separate book. CPU workers
 run independent trials. The [TCP gateway](docs/GATEWAY.md) serializes changes to a shared book.
 
-[Source walkthrough](docs/ARCHITECTURE.md) · [Experiment design](docs/EXPERIMENTS.md) · [FPGA project guide](hardware/fpga/README.md) · [MIT](LICENSE)
+[Read the first commit](docs/READING.md) · [Architecture](docs/ARCHITECTURE.md) · [Experiment design](docs/EXPERIMENTS.md) · [FPGA project guide](hardware/fpga/README.md) · [MIT](LICENSE)
