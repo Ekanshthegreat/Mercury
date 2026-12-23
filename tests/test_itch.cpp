@@ -22,6 +22,7 @@ MERCURY_TEST(add_keeps_the_full_reference_timestamp_and_price) {
     MERCURY_CHECK_EQ(msg.id, 0x8000000000000007ULL);
     const auto& add = std::get<it::Add>(msg.body);
     MERCURY_CHECK_EQ(add.side, mercury::Side::Sell);
+    MERCURY_CHECK(!add.mpid);
     MERCURY_CHECK_EQ(add.shares, 256u);
     MERCURY_CHECK_EQ(add.price_4, 100000u);
     MERCURY_CHECK_EQ(std::string_view(add.stock.data(), 8), "ABC     ");
@@ -34,6 +35,7 @@ MERCURY_TEST(order_updates_have_distinct_layouts) {
     MERCURY_CHECK(std::holds_alternative<it::Delete>(body(frame('D', {}))));
     MERCURY_CHECK_EQ(std::get<it::Cancel>(body(frame('X', {0,0,0,10}))).shares, 10u);
     const auto fill = std::get<it::Execute>(body(frame('E', {0,0,0,7, 1,0,0,0,0,0,0,9})));
+    MERCURY_CHECK(fill.printable && !fill.execution_price_4);
     MERCURY_CHECK_EQ(fill.shares, 7u);
     MERCURY_CHECK_EQ(fill.match, 0x0100000000000009ULL);
     const auto change = std::get<it::Replace>(body(frame('U', {0,0,0,0,0,0,0,8, 0,0,0,2, 0,0,1,1})));
@@ -43,7 +45,7 @@ MERCURY_TEST(order_updates_have_distinct_layouts) {
 }
 
 MERCURY_TEST(reject_every_short_prefix_and_trailing_bytes) {
-    for (auto [type, size] : {std::pair{'A',36u}, {'X',23u}, {'D',19u}, {'E',31u}, {'U',35u}}) {
+    for (auto [type, size] : {std::pair{'A',36u}, {'X',23u}, {'D',19u}, {'E',31u}, {'U',35u}, {'C',36u}, {'F',40u}}) {
         Bytes bytes(size + 1);
         bytes[0] = static_cast<std::uint8_t>(type);
         for (std::size_t n = 0; n <= bytes.size(); ++n) {
@@ -52,6 +54,23 @@ MERCURY_TEST(reject_every_short_prefix_and_trailing_bytes) {
             MERCURY_CHECK_EQ(std::get<it::Error>(result), it::Error::Length);
         }
     }
-    MERCURY_CHECK_EQ(std::get<it::Error>(it::decode(frame('F', {}))), it::Error::Unsupported);
+    MERCURY_CHECK_EQ(std::get<it::Error>(it::decode(frame('S', {}))), it::Error::Unsupported);
+}
+MERCURY_TEST(attributed_orders_and_nonprintable_executions) {
+    auto bytes = frame('F', {'B', 0,0,0,1, 'A','B','C',' ',' ',' ',' ',' ',
+                             0,0,0,42, 'M','P','I','D'});
+    const auto add = std::get<it::Add>(std::get<it::Message>(it::decode(bytes)).body);
+    MERCURY_CHECK_EQ(add.side, mercury::Side::Buy);
+    MERCURY_CHECK(add.mpid.has_value());
+    MERCURY_CHECK_EQ(std::string_view(add.mpid->data(), 4), "MPID");
+
+    bytes = frame('C', {0,0,0,1, 0,0,0,0,0,0,0,9, 'N', 0,0,1,2});
+    auto fill = [&] { return std::get<it::Execute>(std::get<it::Message>(it::decode(bytes)).body); };
+    MERCURY_CHECK(!fill().printable);
+    MERCURY_CHECK_EQ(fill().execution_price_4.value(), 258u);
+    bytes[31] = 'Y';
+    MERCURY_CHECK(fill().printable);
+    bytes[31] = '?';
+    MERCURY_CHECK_EQ(std::get<it::Error>(it::decode(bytes)), it::Error::Printable);
 }
 MERCURY_MAIN()
