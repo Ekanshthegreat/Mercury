@@ -73,4 +73,18 @@ MERCURY_TEST(attributed_orders_and_nonprintable_executions) {
     bytes[31] = '?';
     MERCURY_CHECK_EQ(std::get<it::Error>(it::decode(bytes)), it::Error::Printable);
 }
+MERCURY_TEST(timestamp_must_fit_in_one_trading_day) {
+    auto bytes = frame('D', {});
+    const auto decode_at = [&](std::uint64_t nanos) {
+        for (int i = 10; i >= 5; --i) {
+            bytes[i] = static_cast<std::uint8_t>(nanos);
+            nanos >>= 8;
+        }
+        return it::decode(bytes);
+    };
+    constexpr auto day = 86'400'000'000'000ULL;
+    MERCURY_CHECK(std::holds_alternative<it::Message>(decode_at(0)));
+    MERCURY_CHECK(std::holds_alternative<it::Message>(decode_at(day - 1)));
+    MERCURY_CHECK_EQ(std::get<it::Error>(decode_at(day)), it::Error::TimeOfDay);
+}
 MERCURY_MAIN()

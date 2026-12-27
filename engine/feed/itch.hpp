@@ -38,7 +38,7 @@ struct Message {
     std::variant<Add, Cancel, Delete, Execute, Replace> body;
 };
 
-enum class Error { Unsupported, Length, Side, Printable };
+enum class Error { Unsupported, Length, Side, Printable, TimeOfDay };
 using Result = std::variant<Message, Error>;
 
 namespace detail {
@@ -72,6 +72,8 @@ inline Result decode(std::span<const std::uint8_t> bytes) noexcept {
     if (bytes.size() != length) return Error::Length;
     Message msg{read<2>(bytes, 1), read<2>(bytes, 3), read<6>(bytes, 5),
                 read<8>(bytes, 11), Delete{}};
+    // ITCH timestamps count nanoseconds since midnight.
+    if (msg.nanos >= 86'400'000'000'000LL) return Error::TimeOfDay;
     switch (bytes[0]) {
         case 'F':
         case 'A': {
