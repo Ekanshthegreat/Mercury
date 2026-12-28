@@ -8,6 +8,8 @@ namespace mercury {
 
 // Single-writer storage. Handles belong to one pool. Only use a returned
 // pointer until its handle is released, even if the address stays the same.
+class OrderQueue;
+
 class OrderPool {
 public:
     struct Handle {
@@ -43,7 +45,7 @@ public:
     }
 
     [[nodiscard]] bool release(Handle handle) noexcept {
-        if (!get(handle)) return false;
+        if (!get(handle) || slots_[handle.index].queue) return false;
         auto& slot = slots_[handle.index];
         slot.order.reset();
         // Retire exhausted slots rather than making an old handle valid again.
@@ -56,10 +58,14 @@ public:
     }
 
 private:
+    friend class OrderQueue;
     struct Slot {
         std::optional<Order> order;
         std::uint64_t generation{0};
+        // The free list and a live queue never use the same slot at once.
         std::size_t next{0};
+        std::size_t previous{0};
+        const OrderQueue* queue{nullptr};
     };
     std::vector<Slot> slots_;
     std::size_t free_head_;

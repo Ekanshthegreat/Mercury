@@ -1,3 +1,4 @@
+#include "engine/book/order_queue.hpp"
 #include <cstdlib>
 #include <new>
 
@@ -27,6 +28,19 @@ void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
 void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
 using namespace mercury;
+
+MERCURY_TEST(queued_orders_reuse_slots_without_heap_allocations) {
+    OrderPool pool(3);
+    FailAllocation guard(0);
+    OrderQueue level(pool);
+    const auto first = level.push(Order{.id = 1}).value();
+    const auto middle = level.push(Order{.id = 2}).value();
+    const auto last = level.push(Order{.id = 3}).value();
+    MERCURY_CHECK(level.erase(middle));
+    MERCURY_CHECK(level.push(Order{.id = 4}).has_value());
+    MERCURY_CHECK(level.erase(first));
+    MERCURY_CHECK_EQ(level.front().value().index, last.index);
+}
 
 MERCURY_TEST(pool_recycles_slots_with_heap_allocations_disabled) {
     OrderPool pool(2);
