@@ -105,4 +105,15 @@ inline Result decode(std::span<const std::uint8_t> bytes) noexcept {
     }
     return msg;
 }
+
+// Consume one complete length-prefixed record. Leave partial input untouched.
+inline std::optional<Result> decode_next(std::span<const std::uint8_t>& input) noexcept {
+    if (input.size() < 2) return std::nullopt;
+    const auto length = detail::read<2>(input, 0);
+    if (input.size() - 2 < length) return std::nullopt;
+    const auto payload = input.subspan(2, length);
+    input = input.subspan(2 + length);
+    return decode(payload);
+}
+
 }  // namespace mercury::itch

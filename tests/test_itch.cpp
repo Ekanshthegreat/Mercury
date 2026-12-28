@@ -87,4 +87,28 @@ MERCURY_TEST(timestamp_must_fit_in_one_trading_day) {
     MERCURY_CHECK(std::holds_alternative<it::Message>(decode_at(day - 1)));
     MERCURY_CHECK_EQ(std::get<it::Error>(decode_at(day)), it::Error::TimeOfDay);
 }
+MERCURY_TEST(partial_records_do_not_advance_the_cursor) {
+    const auto payload = frame('D', {});
+    Bytes bytes{0, 19};
+    bytes.insert(bytes.end(), payload.begin(), payload.end());
+    for (std::size_t n = 0; n < bytes.size(); ++n) {
+        auto input = std::span<const std::uint8_t>(bytes).first(n);
+        MERCURY_CHECK(!it::decode_next(input));
+        MERCURY_CHECK_EQ(input.size(), n);
+    }
+}
+
+MERCURY_TEST(skip_complete_bad_records_and_resume_at_the_next_prefix) {
+    Bytes bytes{0, 0, 1, 0};
+    bytes.resize(260, 'S');  // 256-byte unsupported payload
+    const auto payload = frame('D', {});
+    bytes.insert(bytes.end(), {0, 19});
+    bytes.insert(bytes.end(), payload.begin(), payload.end());
+    std::span<const std::uint8_t> input = bytes;
+    MERCURY_CHECK_EQ(std::get<it::Error>(it::decode_next(input).value()), it::Error::Length);
+    MERCURY_CHECK_EQ(std::get<it::Error>(it::decode_next(input).value()), it::Error::Unsupported);
+    const auto record = it::decode_next(input).value();
+    MERCURY_CHECK(std::holds_alternative<it::Delete>(std::get<it::Message>(record).body));
+    MERCURY_CHECK(input.empty());
+}
 MERCURY_MAIN()
