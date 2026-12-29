@@ -76,7 +76,7 @@ MERCURY_TEST(attributed_orders_and_nonprintable_executions) {
 MERCURY_TEST(timestamp_must_fit_in_one_trading_day) {
     auto bytes = frame('D', {});
     const auto decode_at = [&](std::uint64_t nanos) {
-        for (int i = 10; i >= 5; --i) {
+        for (std::size_t i = 10; i >= 5; --i) {
             bytes[i] = static_cast<std::uint8_t>(nanos);
             nanos >>= 8;
         }
