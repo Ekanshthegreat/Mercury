@@ -88,6 +88,9 @@ if(UNIX)
     target_link_libraries(mercury_gateway PRIVATE mercury_engine)
 endif()
 
+add_executable(mercury_quote_replay apps/quote_replay/main.cpp)
+target_link_libraries(mercury_quote_replay PRIVATE mercury_engine)
+
 add_executable(mercury_cli apps/cli/main.cpp)
 target_link_libraries(mercury_cli PRIVATE mercury_engine)
 

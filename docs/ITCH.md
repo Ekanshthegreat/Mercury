@@ -28,3 +28,21 @@ For recordings with two-byte big-endian lengths, pass a span to `decode_next`.
 It advances past a complete record even if decoding returns an error.
 An empty optional leaves the span unchanged. Keep those bytes for the next
 read, or report truncation if the file ends with bytes left over.
+
+## Check a sell limit against StrataDB snapshots
+
+This example takes a separate TSV input, independent of the ITCH decoder.
+With the two repositories checked out side by side, run from Mercury:
+
+```sh
+cmake -S . -B build
+cmake --build build --target mercury_quote_replay
+python3 scripts/check_quote_replay.py build/mercury_quote_replay ../StrataDB
+build/mercury_quote_replay 43 < ../StrataDB/bids.tsv
+```
+
+The last command uses the [quote export](https://github.com/Ekanshthegreat/StrataDB/tree/snapshot-bounds/examples/quotes).
+Each row starts a fresh book with one unit at the visible bid. A one-unit
+immediate-or-cancel sell at 43 ticks matches bids of 43 and 44, skips 42,
+and reports a missing bid separately. The fixture has no depth, queue
+position or latency data. This checks price eligibility only.
