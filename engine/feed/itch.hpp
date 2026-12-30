@@ -116,4 +116,19 @@ inline std::optional<Result> decode_next(std::span<const std::uint8_t>& input) n
     return decode(payload);
 }
 
+// Visit complete records in place. Return the unconsumed suffix for the next read.
+// Offsets are relative to this buffer, including the two-byte length prefix.
+template <typename Visitor>
+[[nodiscard]] std::span<const std::uint8_t> visit_records(
+        std::span<const std::uint8_t> input, Visitor&& visit) {
+    const auto size = input.size();
+    while (!input.empty()) {
+        const auto offset = size - input.size();
+        const auto result = decode_next(input);
+        if (!result) break;
+        visit(offset, *result);
+    }
+    return input;
+}
+
 }  // namespace mercury::itch

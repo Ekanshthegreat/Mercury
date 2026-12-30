@@ -46,3 +46,8 @@ Each row starts a fresh book with one unit at the visible bid. A one-unit
 immediate-or-cancel sell at 43 ticks matches bids of 43 and 44, skips 42,
 and reports a missing bid separately. The fixture has no depth, queue
 position or latency data. This checks price eligibility only.
+
+For a batch, `visit_records(buffer, callback)` calls `callback(offset, result)`
+for each complete frame, including errors. The offset points to the length
+prefix. Copy the returned suffix before reusing the buffer. The result
+reference is valid only during the call.

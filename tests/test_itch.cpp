@@ -111,4 +111,28 @@ MERCURY_TEST(skip_complete_bad_records_and_resume_at_the_next_prefix) {
     MERCURY_CHECK(std::holds_alternative<it::Delete>(std::get<it::Message>(record).body));
     MERCURY_CHECK(input.empty());
 }
+MERCURY_TEST(batch_replay_preserves_offsets_across_every_read_boundary) {
+    const auto payload = frame('D', {});
+    Bytes tape{0, 19};
+    tape.insert(tape.end(), payload.begin(), payload.end());
+    tape.insert(tape.end(), {0, 1, 'S', 0, 19});
+    tape.insert(tape.end(), payload.begin(), payload.end());
+    for (std::size_t split = 0; split <= tape.size(); ++split) {
+        std::vector<std::size_t> offsets;
+        const auto read = [&](std::size_t base, std::size_t end) {
+            return it::visit_records(std::span(tape).subspan(base, end - base),
+                [&](std::size_t offset, const it::Result& record) {
+                    offsets.push_back(base + offset);
+                    if (base + offset == 21) {
+                        MERCURY_CHECK_EQ(std::get<it::Error>(record), it::Error::Unsupported);
+                    } else {
+                        MERCURY_CHECK(std::holds_alternative<it::Message>(record));
+                    }
+                });
+        };
+        const auto suffix = read(0, split);
+        MERCURY_CHECK(read(split - suffix.size(), tape.size()).empty());
+        MERCURY_CHECK((offsets == std::vector<std::size_t>{0, 21, 24}));
+    }
+}
 MERCURY_MAIN()
