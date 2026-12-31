@@ -51,3 +51,9 @@ For a batch, `visit_records(buffer, callback)` calls `callback(offset, result)`
 for each complete frame, including errors. The offset points to the length
 prefix. Copy the returned suffix before reusing the buffer. The result
 reference is valid only during the call.
+
+For a reusable socket buffer, keep one [RecordStream](../engine/feed/itch_stream.hpp)
+per connection. Call `stream.push(chunk, callback)` with new bytes only.
+Offsets count from the start of the stream. Only split frames need copying
+(at most a two-byte prefix and 65,535 payload bytes). At EOF, a nonzero
+`pending_bytes()` means a truncated frame starts at `next_offset()`.

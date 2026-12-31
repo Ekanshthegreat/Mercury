@@ -1,6 +1,7 @@
 #include <string_view>
 #include <vector>
 #include "engine/feed/itch.hpp"
+#include "engine/feed/itch_stream.hpp"
 #include "test_harness.hpp"
 
 namespace it = mercury::itch;
@@ -134,5 +135,52 @@ MERCURY_TEST(batch_replay_preserves_offsets_across_every_read_boundary) {
         MERCURY_CHECK(read(split - suffix.size(), tape.size()).empty());
         MERCURY_CHECK((offsets == std::vector<std::size_t>{0, 21, 24}));
     }
+}
+
+MERCURY_TEST(stream_owns_fragments_when_the_read_buffer_is_reused) {
+    const auto payload = frame('D', {});
+    Bytes tape{0, 0, 0, 19};
+    tape.insert(tape.end(), payload.begin(), payload.end());
+    tape.insert(tape.end(), {0, 1, 'S', 0, 19, 'D'});
+    for (std::size_t width = 1; width <= tape.size(); ++width) {
+        it::RecordStream stream;
+        std::vector<std::uint64_t> offsets;
+        const auto visit = [&](std::uint64_t offset, const it::Result& result) {
+            offsets.push_back(offset);
+            if (offset == 0) MERCURY_CHECK_EQ(std::get<it::Error>(result), it::Error::Length);
+            if (offset == 2) MERCURY_CHECK(std::holds_alternative<it::Message>(result));
+            if (offset == 23) MERCURY_CHECK_EQ(std::get<it::Error>(result), it::Error::Unsupported);
+        };
+        for (std::size_t pos = 0; pos < tape.size(); pos += width) {
+            auto chunk = std::span(tape).subspan(pos, std::min(width, tape.size() - pos));
+            Bytes scratch(chunk.begin(), chunk.end());
+            stream.push(scratch, visit);
+            std::fill(scratch.begin(), scratch.end(), 0);
+            stream.push({}, visit);
+            MERCURY_CHECK_EQ(stream.next_offset() + stream.pending_bytes(), pos + chunk.size());
+        }
+        MERCURY_CHECK((offsets == std::vector<std::uint64_t>{0, 2, 23}));
+        MERCURY_CHECK_EQ(stream.pending_bytes(), 3U);
+    }
+}
+
+MERCURY_TEST(stream_resumes_after_a_maximum_length_payload) {
+    it::RecordStream stream;
+    Bytes first(65536, 'S');
+    first[0] = first[1] = 255;
+    std::vector<std::uint64_t> offsets;
+    const auto visit = [&](std::uint64_t offset, const it::Result& result) {
+        offsets.push_back(offset);
+        if (offset == 0) MERCURY_CHECK_EQ(std::get<it::Error>(result), it::Error::Unsupported);
+        else MERCURY_CHECK(std::holds_alternative<it::Message>(result));
+    };
+    stream.push(first, visit);
+    MERCURY_CHECK(offsets.empty());
+    Bytes rest{'S', 0, 19};
+    const auto payload = frame('D', {});
+    rest.insert(rest.end(), payload.begin(), payload.end());
+    stream.push(rest, visit);
+    MERCURY_CHECK((offsets == std::vector<std::uint64_t>{0, 65537}));
+    MERCURY_CHECK_EQ(stream.pending_bytes(), 0U);
 }
 MERCURY_MAIN()
