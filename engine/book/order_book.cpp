@@ -220,11 +220,8 @@ void OrderBook::match_against(Order& aggressor, std::vector<Trade>* trades) {
                 Order& passive = *detail::LevelFifo::resolve(first, pool_.get());
                 const Quantity traded = std::min(aggressor.remaining, passive.remaining);
 
-                aggressor.remaining -= traded;
-                passive.remaining -= traded;
-                level.total_quantity -= traded;
-                (opp == Side::Buy ? bid_quantity_ : ask_quantity_) -= traded;
-
+                // Growing the report vector may throw. Commit this fill only
+                // after it has a report; earlier fills are already committed.
                 if (trades != nullptr) {
                     trades->push_back(Trade{aggressor.id,
                                             passive.id,
@@ -233,6 +230,11 @@ void OrderBook::match_against(Order& aggressor, std::vector<Trade>* trades) {
                                             traded,
                                             aggressor.arrival});
                 }
+
+                aggressor.remaining -= traded;
+                passive.remaining -= traded;
+                level.total_quantity -= traded;
+                (opp == Side::Buy ? bid_quantity_ : ask_quantity_) -= traded;
 
                 if (passive.remaining == 0) {
                     passive.in_book = false;

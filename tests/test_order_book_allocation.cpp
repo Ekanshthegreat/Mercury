@@ -110,4 +110,23 @@ MERCURY_TEST(index_allocation_failure_returns_the_pooled_slot) {
     MERCURY_CHECK_EQ(book.submit_limit(Side::Buy, 100, 3, 0, 3).resting, 3);
     book.check_invariants();
 }
+
+MERCURY_TEST(failed_first_trade_report_does_not_consume_the_passive_order) {
+    for (bool pooled : {false, true}) {
+        OrderBook book = pooled ? OrderBook(1) : OrderBook();
+        book.submit_limit(Side::Sell, 100, 3, 0, 1);
+        bool failed = false;
+        try {
+            FailAllocation guard(0);
+            book.submit_market(Side::Buy, 3);
+        } catch (const std::bad_alloc&) {
+            failed = true;
+        }
+        MERCURY_CHECK(failed);
+        book.check_invariants();
+        MERCURY_CHECK_EQ(book.find(1)->remaining, 3);
+        MERCURY_CHECK_EQ(book.submit_market(Side::Buy, 3).filled, 3);
+        MERCURY_CHECK(book.empty());
+    }
+}
 MERCURY_MAIN()
