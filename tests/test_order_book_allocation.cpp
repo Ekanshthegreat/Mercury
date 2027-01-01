@@ -94,4 +94,20 @@ MERCURY_TEST(failed_resting_insert_leaves_no_partial_order) {
         }
     }
 }
+
+MERCURY_TEST(index_allocation_failure_returns_the_pooled_slot) {
+    OrderBook book(2);
+    book.submit_limit(Side::Buy, 100, 1, 0, 1);
+    bool failed = false;
+    try {
+        FailAllocation guard(0);
+        book.submit_limit(Side::Buy, 100, 2, 0, 2);
+    } catch (const std::bad_alloc&) {
+        failed = true;
+    }
+    MERCURY_CHECK(failed);
+    book.check_invariants();
+    MERCURY_CHECK_EQ(book.submit_limit(Side::Buy, 100, 3, 0, 3).resting, 3);
+    book.check_invariants();
+}
 MERCURY_MAIN()

@@ -220,9 +220,8 @@ namespace
 
 } // namespace
 
-MERCURY_TEST(random_operations_match_reference_model)
+static void check_random_operations_match_reference_model(OrderBook book)
 {
-    OrderBook book;
     ReferenceBook ref;
 
     std::mt19937_64 rng(0xC0FFEEu);
@@ -305,9 +304,14 @@ MERCURY_TEST(random_operations_match_reference_model)
     }
 }
 
-MERCURY_TEST(market_and_ioc_orders_match_reference_consumption)
+MERCURY_TEST(random_operations_match_reference_model)
 {
-    OrderBook book;
+    check_random_operations_match_reference_model(OrderBook{});
+    check_random_operations_match_reference_model(OrderBook(20000));
+}
+
+static void check_market_and_ioc_orders_match_reference_consumption(OrderBook book)
+{
     ReferenceBook ref;
 
     std::mt19937_64 rng(0xBEEF1234u);
@@ -390,6 +394,12 @@ MERCURY_TEST(market_and_ioc_orders_match_reference_consumption)
         cross_check(book, ref);
         check_conservation(submitted, book, traded, cancelled);
     }
+}
+
+MERCURY_TEST(market_and_ioc_orders_match_reference_consumption)
+{
+    check_market_and_ioc_orders_match_reference_consumption(OrderBook{});
+    check_market_and_ioc_orders_match_reference_consumption(OrderBook(5000));
 }
 
 MERCURY_TEST(trades_are_emitted_in_price_then_time_order)
