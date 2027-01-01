@@ -20,3 +20,6 @@ if(MERCURY_BUILD_TESTS)
     add_test(NAME mixed_workload_smoke COMMAND bench_mixed
         ${CMAKE_CURRENT_BINARY_DIR}/mixed-smoke.csv 100 10)
 endif()
+
+add_executable(bench_fifo bench_fifo.cpp)
+target_link_libraries(bench_fifo PRIVATE mercury_engine)
