@@ -29,12 +29,24 @@ public:
         if (tail_ == end) head_ = handle->index;
         else pool_.slots_[tail_].next = handle->index;
         tail_ = handle->index;
+        ++size_;
         return handle;
     }
 
     [[nodiscard]] std::optional<Handle> front() const noexcept {
         if (head_ == end) return std::nullopt;
         return Handle{head_, pool_.slots_[head_].generation, &pool_};
+    }
+
+    [[nodiscard]] std::size_t size() const noexcept { return size_; }
+
+    // Read-only traversal for book invariants. Callers must not mutate the queue.
+    template <class Visitor>
+    void for_each(Visitor&& visit) const {
+        for (auto i = head_; i != end; i = pool_.slots_[i].next) {
+            const auto& slot = pool_.slots_[i];
+            visit(*slot.order);
+        }
     }
 
     [[nodiscard]] bool erase(Handle handle) noexcept {
@@ -48,12 +60,14 @@ public:
         else pool_.slots_[slot.next].previous = slot.previous;
 
         slot.queue = nullptr;
+        --size_;
         return pool_.release(handle);
     }
 
 private:
     static constexpr auto end = std::numeric_limits<std::size_t>::max();
     OrderPool& pool_;
+    std::size_t size_{0};
     std::size_t head_{end};
     std::size_t tail_{end};
 };

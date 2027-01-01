@@ -82,4 +82,19 @@ MERCURY_TEST(level_teardown_releases_only_its_own_orders) {
     MERCURY_CHECK(!other.front());
 }
 
+
+MERCURY_TEST(traversal_uses_time_priority_after_slot_reuse) {
+    OrderPool pool(2);
+    OrderQueue queue(pool);
+    const auto first = queue.push(Order{.id = 1}).value();
+    MERCURY_CHECK(queue.push(Order{.id = 2}).has_value());
+    MERCURY_CHECK(pool.full());
+    MERCURY_CHECK(queue.erase(first));
+    MERCURY_CHECK(!pool.full());
+    MERCURY_CHECK(queue.push(Order{.id = 3}).has_value());
+    std::vector<OrderId> ids;
+    queue.for_each([&](const Order& order) { ids.push_back(order.id); });
+    MERCURY_CHECK((ids == std::vector<OrderId>{2, 3}));
+    MERCURY_CHECK_EQ(queue.size(), ids.size());
+}
 MERCURY_MAIN()
