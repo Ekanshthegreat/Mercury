@@ -132,3 +132,14 @@ The first AppleClang/libc++ Release run observed 3 calls for resting insertion,
 counted calls in these cases. See the saved baseline under
 `examples/engineering-baseline/allocations-dec14/`. Trade-result vectors must
 be included in a future claim of allocation-free matching.
+
+## ITCH read boundaries
+
+Run `./build/benchmarks/bench_itch` in a Release build. Each row times one
+in-memory pass over 32,768 synthetic add/cancel/delete sequences. Only the
+chunk size changes. Each width gets a warm-up and eight measured passes
+with rotating start order. Compare median elapsed nanoseconds per width.
+
+The timed loop decodes messages and accumulates order IDs, share totals and
+delete counts. A mismatch or incomplete frame fails the run. Input generation,
+network I/O, matching and CSV output are outside the measurement.
