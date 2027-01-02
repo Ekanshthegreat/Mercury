@@ -43,9 +43,17 @@ public:
     // Read-only traversal for book invariants. Callers must not mutate the queue.
     template <class Visitor>
     void for_each(Visitor&& visit) const {
+        visit_until([&](const Order& order) {
+            visit(order);
+            return false;
+        });
+    }
+
+    template <class Visitor>
+    void visit_until(Visitor&& done) const {
         for (auto i = head_; i != end; i = pool_.slots_[i].next) {
             const auto& slot = pool_.slots_[i];
-            visit(*slot.order);
+            if (done(*slot.order)) break;
         }
     }
 

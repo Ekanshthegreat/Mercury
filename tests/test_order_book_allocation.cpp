@@ -129,4 +129,33 @@ MERCURY_TEST(failed_first_trade_report_does_not_consume_the_passive_order) {
         MERCURY_CHECK(book.empty());
     }
 }
+MERCURY_TEST(fill_or_kill_allocates_all_reports_before_the_first_trade) {
+    for (bool pooled : {false, true}) {
+        for (Side side : {Side::Buy, Side::Sell}) {
+            OrderBook book = pooled ? OrderBook(3) : OrderBook();
+            const Price best = side == Side::Buy ? 99 : 101;
+            book.submit_limit(opposite(side), best, 1, 0, 1);
+            book.submit_limit(opposite(side), 100, 2, 0, 2);
+            book.submit_limit(opposite(side), 100, 4, 0, 3);
+            bool failed = false;
+            try {
+                FailAllocation guard(0);
+                book.submit_limit(side, 100, 5, 0, 4, 0, TimeInForce::FOK);
+            } catch (const std::bad_alloc&) {
+                failed = true;
+            }
+            MERCURY_CHECK(failed);
+            MERCURY_CHECK_EQ(book.total_quantity(opposite(side)), 7);
+            book.check_invariants();
+            {
+                FailAllocation guard(1);
+                const auto result = book.submit_limit(side, 100, 5, 0, 5, 0, TimeInForce::FOK);
+                MERCURY_CHECK_EQ(result.trades.size(), 3U);
+                MERCURY_CHECK_EQ(result.filled, 5);
+            }
+            MERCURY_CHECK_EQ(book.find(3)->remaining, 2);
+            book.check_invariants();
+        }
+    }
+}
 MERCURY_MAIN()

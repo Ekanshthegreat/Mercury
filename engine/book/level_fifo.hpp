@@ -59,10 +59,20 @@ public:
 
     template <class Visitor>
     void for_each(Visitor&& visit) const {
+        visit_until([&](const Order& order) {
+            visit(order);
+            return false;
+        });
+    }
+
+    template <class Visitor>
+    void visit_until(Visitor&& done) const {
         if (const auto* queue = std::get_if<OrderQueue>(&storage_)) {
-            queue->for_each(visit);
+            queue->visit_until(done);
         } else {
-            for (const auto& order : std::get<List>(storage_)) visit(order);
+            for (const auto& order : std::get<List>(storage_)) {
+                if (done(order)) break;
+            }
         }
     }
 };

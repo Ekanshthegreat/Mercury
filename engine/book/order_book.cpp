@@ -100,11 +100,31 @@ SubmitResult OrderBook::submit_limit(Side side, Price price, Quantity quantity,
     // Fill-or-kill: the order must be entirely fillable against currently
     // visible liquidity, otherwise it is cancelled in full without matching.
     if (order.tif == TimeInForce::FOK) {
-        // Liquidity that a FOK buy can consume is on the *sell* side (and vice
-        // versa): we ask the opposite side for depth at prices this order
-        // would cross.
-        const Quantity available = depth_at_least(opposite(side), price);
-        if (available < quantity) {
+        // Reserve every report before changing the book. A later vector
+        // growth failure would otherwise leave a partially executed FOK.
+        auto prepare = [&](const auto& levels) {
+            Quantity needed = quantity;
+            std::size_t reports = 0;
+            for (const auto& [level_price, level] : levels) {
+                if (!crosses(side, price, level_price)) break;
+                if (needed >= level.total_quantity) {
+                    reports += level.orders.size();
+                    needed -= level.total_quantity;
+                } else {
+                    level.orders.visit_until([&](const Order& resting) {
+                        ++reports;
+                        needed -= std::min(needed, resting.remaining);
+                        return needed == 0;
+                    });
+                }
+                if (needed == 0) {
+                    result.trades.reserve(reports);
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!(side == Side::Buy ? prepare(asks_) : prepare(bids_))) {
             result.status = OrderStatus::Cancelled;
             return result;
         }
