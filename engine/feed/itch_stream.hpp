@@ -17,16 +17,20 @@ public:
 
     template <typename Visitor>
     void push(std::span<const std::uint8_t> chunk, Visitor&& visit) {
+        if (chunk.empty()) return;
         if (!pending_.empty()) {
-            // Finish the prefix before deciding how many payload bytes to copy.
-            auto fill = [&](std::size_t target) {
-                const auto bytes = chunk.first(std::min(target - pending_.size(), chunk.size()));
-                if (!bytes.empty()) pending_.insert(pending_.end(), bytes.begin(), bytes.end());
-                chunk = chunk.subspan(bytes.size());
-                return pending_.size() == target;
-            };
-            if (pending_.size() < 2 && !fill(2)) return;
-            if (!fill(2 + detail::read<2>(pending_, 0))) return;
+            if (pending_.size() == 1) {
+                pending_.push_back(chunk.front());
+                chunk = chunk.subspan(1);
+            }
+            const std::size_t frame_size = 2 + detail::read<2>(pending_, 0);
+            const auto count = std::min(frame_size - pending_.size(), chunk.size());
+            if (count != 0) {
+                const auto bytes = chunk.first(count);
+                pending_.insert(pending_.end(), bytes.begin(), bytes.end());
+                chunk = chunk.subspan(count);
+            }
+            if (pending_.size() < frame_size) return;
             const auto result = decode(std::span(pending_).subspan(2));
             visit(offset_, result);
             offset_ += pending_.size();
