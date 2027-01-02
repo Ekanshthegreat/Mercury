@@ -8,7 +8,7 @@
 //
 //   * A single `std::map` per side holds aggregate volume at each price level.
 //     `std::map` keeps prices sorted, so `begin()` is the best level in O(1).
-//   * Within a level, resting orders form an owning std::list FIFO. This
+//   * Within a level, resting orders form a list or an intrusive FIFO. This
 //     gives O(1) insertion at the tail and O(1) removal given a handle, which
 //     is what a cancel needs. We never scan a level to find an order.
 //   * Every order lives in an order-id-indexed table. A cancel or an amend is a
@@ -34,30 +34,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <list>
+#include <memory>
 #include <map>
 #include <optional>
 #include <unordered_map>
 #include <vector>
 
-#include "engine/core/types.hpp"
+#include "engine/book/level_fifo.hpp"
 
 namespace mercury {
-
-/// A resting (or just-arrived) order owned by a per-level FIFO.
-/// Callers treat this struct as read-only.
-struct Order {
-    OrderId id{kInvalidOrderId};
-    ParticipantId participant{0};
-    Side side{Side::Buy};
-    OrderType type{OrderType::Limit};
-    TimeInForce tif{TimeInForce::GTC};
-    Price price{kNoPrice};              ///< limit price; kNoPrice for Market
-    Quantity quantity{0};               ///< original quantity
-    Quantity remaining{0};              ///< shares still unfilled
-    Timestamp arrival{0};               ///< simulator time the order was accepted
-    bool in_book{false};                ///< false once filled/cancelled/never rested
-};
 
 /// One executed match. Emitted in price-time order as a submission walks the
 /// opposite side of the book.
@@ -97,9 +82,12 @@ class OrderBook {
 public:
     OrderBook() = default;
 
-    // Non-copyable (the order index holds iterators into the level lists), but
-    // movable: moving is safe because std::map/std::list moves preserve
-    // element addresses, so the stored iterators remain valid.
+    /// Opt into bounded, preallocated resting orders. Index and level nodes
+    /// and trade reports still allocate separately.
+    explicit OrderBook(std::size_t capacity)
+        : pool_(std::make_unique<OrderPool>(capacity)) {}
+
+    // Moving swaps the pool and both maps together, preserving queue addresses.
     OrderBook(const OrderBook&) = delete;
     OrderBook& operator=(const OrderBook&) = delete;
     OrderBook(OrderBook&& other) noexcept { swap(other); }
@@ -177,14 +165,15 @@ private:
     // A price level: aggregate quantity plus a FIFO of resting orders.
     struct LevelState {
         Quantity total_quantity{0};
-        std::list<Order> orders;  // front = oldest = highest time priority
+        detail::LevelFifo orders;
+        explicit LevelState(OrderPool* pool) : orders(pool) {}
     };
 
     // An order's position in its level's FIFO, so removal is O(1).
     struct OrderLocator {
         Side side;
         Price price;
-        std::list<Order>::iterator it;
+        detail::LevelFifo::Position position;
     };
 
     // Best price with a non-zero level, if any.
@@ -200,6 +189,8 @@ private:
     // Remove a resting order, cleaning up its level if it becomes empty.
     void remove_resting(OrderId id);
 
+    // Declared first so all levels release their slots before pool destruction.
+    std::unique_ptr<OrderPool> pool_;
     std::map<Price, LevelState, std::greater<Price>> bids_;
     std::map<Price, LevelState, std::less<Price>> asks_;
     std::unordered_map<OrderId, OrderLocator> order_index_;

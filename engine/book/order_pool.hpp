@@ -1,6 +1,9 @@
 #pragma once
 
-#include "engine/book/order_book.hpp"
+#include "engine/book/order.hpp"
+
+#include <optional>
+#include <vector>
 
 #include <limits>
 
@@ -28,8 +31,10 @@ public:
     OrderPool(const OrderPool&) = delete;
     OrderPool& operator=(const OrderPool&) = delete;
 
+    [[nodiscard]] bool full() const noexcept { return free_head_ == slots_.size(); }
+
     [[nodiscard]] std::optional<Handle> insert(const Order& order) noexcept {
-        if (free_head_ == slots_.size()) return std::nullopt;
+        if (full()) return std::nullopt;
         const auto index = free_head_;
         auto& slot = slots_[index];
         free_head_ = slot.next;

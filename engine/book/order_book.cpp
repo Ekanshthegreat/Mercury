@@ -23,6 +23,7 @@ namespace {
 }  // namespace
 
 void OrderBook::swap(OrderBook& other) noexcept {
+    pool_.swap(other.pool_);
     bids_.swap(other.bids_);
     asks_.swap(other.asks_);
     order_index_.swap(other.order_index_);
@@ -71,6 +72,12 @@ SubmitResult OrderBook::submit_limit(Side side, Price price, Quantity quantity,
     // queries then remain representable. Only the resting remainder consumes
     // capacity; preflight unusual large GTCs before executing any matches.
     if (tif == TimeInForce::GTC) {
+        // A crossing GTC either fills completely or consumes at least one
+        // resting order, freeing a slot for its remainder.
+        if (pool_ && pool_->full()) {
+            const auto best = best_price_unlocked(opposite(side));
+            if (!best || !crosses(side, price, *best)) return result;
+        }
         const Quantity capacity = std::numeric_limits<Quantity>::max() - total_quantity(side);
         if (quantity > capacity) {
             const Quantity available = depth_at_least(opposite(side), price);
@@ -93,11 +100,31 @@ SubmitResult OrderBook::submit_limit(Side side, Price price, Quantity quantity,
     // Fill-or-kill: the order must be entirely fillable against currently
     // visible liquidity, otherwise it is cancelled in full without matching.
     if (order.tif == TimeInForce::FOK) {
-        // Liquidity that a FOK buy can consume is on the *sell* side (and vice
-        // versa): we ask the opposite side for depth at prices this order
-        // would cross.
-        const Quantity available = depth_at_least(opposite(side), price);
-        if (available < quantity) {
+        // Reserve every report before changing the book. A later vector
+        // growth failure would otherwise leave a partially executed FOK.
+        auto prepare = [&](const auto& levels) {
+            Quantity needed = quantity;
+            std::size_t reports = 0;
+            for (const auto& [level_price, level] : levels) {
+                if (!crosses(side, price, level_price)) break;
+                if (needed >= level.total_quantity) {
+                    reports += level.orders.size();
+                    needed -= level.total_quantity;
+                } else {
+                    level.orders.visit_until([&](const Order& resting) {
+                        ++reports;
+                        needed -= std::min(needed, resting.remaining);
+                        return needed == 0;
+                    });
+                }
+                if (needed == 0) {
+                    result.trades.reserve(reports);
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!(side == Side::Buy ? prepare(asks_) : prepare(bids_))) {
             result.status = OrderStatus::Cancelled;
             return result;
         }
@@ -209,14 +236,12 @@ void OrderBook::match_against(Order& aggressor, std::vector<Trade>* trades) {
 
             LevelState& level = level_it->second;
             while (aggressor.remaining > 0 && !level.orders.empty()) {
-                Order& passive = level.orders.front();
+                const auto first = level.orders.first();
+                Order& passive = *detail::LevelFifo::resolve(first, pool_.get());
                 const Quantity traded = std::min(aggressor.remaining, passive.remaining);
 
-                aggressor.remaining -= traded;
-                passive.remaining -= traded;
-                level.total_quantity -= traded;
-                (opp == Side::Buy ? bid_quantity_ : ask_quantity_) -= traded;
-
+                // Growing the report vector may throw. Commit this fill only
+                // after it has a report; earlier fills are already committed.
                 if (trades != nullptr) {
                     trades->push_back(Trade{aggressor.id,
                                             passive.id,
@@ -226,10 +251,15 @@ void OrderBook::match_against(Order& aggressor, std::vector<Trade>* trades) {
                                             aggressor.arrival});
                 }
 
+                aggressor.remaining -= traded;
+                passive.remaining -= traded;
+                level.total_quantity -= traded;
+                (opp == Side::Buy ? bid_quantity_ : ask_quantity_) -= traded;
+
                 if (passive.remaining == 0) {
                     passive.in_book = false;
                     order_index_.erase(passive.id);
-                    level.orders.pop_front();
+                    level.orders.erase(first);
                 }
             }
 
@@ -255,15 +285,15 @@ void OrderBook::rest(Order order) {
     order.remaining = order.remaining > 0 ? order.remaining : order.quantity;
 
     auto insert = [&](auto& side) {
-        auto [level_it, created] = side.try_emplace(order.price);
+        auto [level_it, created] = side.try_emplace(order.price, pool_.get());
         LevelState& level = level_it->second;
         try {
-            level.orders.push_back(order);
+            const auto position = level.orders.append(order);
             try {
                 order_index_.emplace(order.id,
-                    OrderLocator{order.side, order.price, std::prev(level.orders.end())});
+                    OrderLocator{order.side, order.price, position});
             } catch (...) {
-                level.orders.pop_back();
+                level.orders.erase(position);
                 throw;
             }
         } catch (...) {
@@ -284,19 +314,20 @@ void OrderBook::remove_resting(OrderId id) {
         return;
     }
     const OrderLocator loc = index_it->second;
-    (loc.side == Side::Buy ? bid_quantity_ : ask_quantity_) -= loc.it->remaining;
+    const auto* order = detail::LevelFifo::resolve(loc.position, pool_.get());
+    (loc.side == Side::Buy ? bid_quantity_ : ask_quantity_) -= order->remaining;
 
     if (loc.side == Side::Buy) {
         auto level_it = bids_.find(loc.price);
-        level_it->second.total_quantity -= loc.it->remaining;
-        level_it->second.orders.erase(loc.it);
+        level_it->second.total_quantity -= order->remaining;
+        level_it->second.orders.erase(loc.position);
         if (level_it->second.orders.empty()) {
             bids_.erase(level_it);
         }
     } else {
         auto level_it = asks_.find(loc.price);
-        level_it->second.total_quantity -= loc.it->remaining;
-        level_it->second.orders.erase(loc.it);
+        level_it->second.total_quantity -= order->remaining;
+        level_it->second.orders.erase(loc.position);
         if (level_it->second.orders.empty()) {
             asks_.erase(level_it);
         }
@@ -318,13 +349,14 @@ bool OrderBook::reduce(OrderId id, Quantity new_quantity) {
     if (index_it == order_index_.end()) {
         return false;
     }
-    OrderLocator loc = index_it->second;
-    if (new_quantity <= 0 || new_quantity >= loc.it->remaining) {
+    const OrderLocator loc = index_it->second;
+    auto* order = detail::LevelFifo::resolve(loc.position, pool_.get());
+    if (new_quantity <= 0 || new_quantity >= order->remaining) {
         return false;  // a full cancel is `cancel`; a no-op is not a reduce
     }
-    const Quantity delta = loc.it->remaining - new_quantity;
+    const Quantity delta = order->remaining - new_quantity;
     (loc.side == Side::Buy ? bid_quantity_ : ask_quantity_) -= delta;
-    loc.it->remaining = new_quantity;
+    order->remaining = new_quantity;
 
     if (loc.side == Side::Buy) {
         bids_.find(loc.price)->second.total_quantity -= delta;
@@ -340,7 +372,7 @@ bool OrderBook::reduce(OrderId id, Quantity new_quantity) {
 
 const Order* OrderBook::find(OrderId id) const {
     auto it = order_index_.find(id);
-    return it == order_index_.end() ? nullptr : &(*it->second.it);
+    return it == order_index_.end() ? nullptr : detail::LevelFifo::resolve(it->second.position, pool_.get());
 }
 
 std::optional<Price> OrderBook::best_price_unlocked(Side side) const {
@@ -461,7 +493,7 @@ void OrderBook::check_invariants() const {
                 fail(std::string(name) + ": empty level left in book");
             }
             Quantity summed = 0;
-            for (const auto& order : level.orders) {
+            level.orders.for_each([&](const Order& order) {
                 if (!order.in_book) fail(std::string(name) + ": non-resting order in FIFO");
                 if (order.remaining <= 0) fail(std::string(name) + ": non-positive remaining");
                 if (order.side != side) fail(std::string(name) + ": wrong-side order in level");
@@ -476,9 +508,9 @@ void OrderBook::check_invariants() const {
                 if (idx->second.side != side || idx->second.price != price) {
                     fail(std::string(name) + ": index disagrees with level");
                 }
-                if (&(*idx->second.it) != &order) fail(std::string(name) + ": index points elsewhere");
+                if (detail::LevelFifo::resolve(idx->second.position, pool_.get()) != &order) fail(std::string(name) + ": index points elsewhere");
                 ++counted;
-            }
+            });
             if (summed > std::numeric_limits<Quantity>::max() - side_total) {
                 fail(std::string(name) + ": side quantity overflow");
             }

@@ -132,3 +132,30 @@ The first AppleClang/libc++ Release run observed 3 calls for resting insertion,
 counted calls in these cases. See the saved baseline under
 `examples/engineering-baseline/allocations-dec14/`. Trade-result vectors must
 be included in a future claim of allocation-free matching.
+
+## ITCH read boundaries
+
+Run `./build/benchmarks/bench_itch` in a Release build. Each row times one
+in-memory pass over 32,768 synthetic add/cancel/delete sequences. Only the
+chunk size changes. Each width gets a warm-up and eight measured passes
+with rotating start order. Compare median elapsed nanoseconds per width.
+
+The timed loop decodes messages and accumulates order IDs, share totals and
+delete counts. A mismatch or incomplete frame fails the run. Input generation,
+network I/O, matching and CSV output are outside the measurement.
+
+## Resting order storage
+
+`OrderBook book;` uses a list at each level. `OrderBook book(1024);`
+preallocates 1,024 shared slots across both sides. When full, a non-crossing
+GTC is rejected. A crossing order can fill or reuse a slot freed by matching.
+Moving a book transfers its pool. Price levels, the ID index and trade reports
+still use the heap.
+
+Run `build/benchmarks/bench_fifo` in Release. Each CSV row measures 100,000
+cancel-and-append pairs on a single 1,024-order bid level. The benchmark
+alternates which backend runs first, then checks every remaining order by
+sweeping the level outside the timer. Divide elapsed_ns by pairs and compare
+medians across the 12 batches per backend. This measures steady-state churn,
+not single-order tail latency. Use `bench_allocations` separately to inspect
+ordinary new calls, including any index resizing in its three-order fixture.

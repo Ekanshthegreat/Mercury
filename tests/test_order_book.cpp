@@ -382,4 +382,43 @@ MERCURY_TEST(moves_transfer_capacity_and_leave_source_reusable) {
     source.check_invariants();
 }
 
+
+MERCURY_TEST(full_pool_can_cross_and_rest_the_remainder_in_a_freed_slot) {
+    OrderBook book(1);
+    book.submit_limit(Side::Sell, 101, 5, 0, 1);
+    const auto rejected = book.submit_limit(Side::Buy, 100, 5, 0, 2);
+    MERCURY_CHECK_EQ(rejected.status, OrderStatus::Rejected);
+    MERCURY_CHECK_EQ(book.submit_limit(Side::Buy, 101, 2).filled, 2);
+    MERCURY_CHECK_EQ(book.find(1)->remaining, 3);
+    const auto result = book.submit_limit(Side::Buy, 102, 7, 0, 3);
+    MERCURY_CHECK_EQ(result.filled, 3);
+    MERCURY_CHECK_EQ(result.resting, 4);
+    MERCURY_CHECK(book.find(1) == nullptr);
+    MERCURY_CHECK_EQ(book.find(3)->remaining, 4);
+    book.check_invariants();
+    OrderBook zero(0);
+    MERCURY_CHECK_EQ(zero.submit_limit(Side::Buy, 10, 1).status, OrderStatus::Rejected);
+    MERCURY_CHECK(zero.empty());
+}
+
+MERCURY_TEST(pooled_handles_follow_moves_and_recycled_slots_keep_fifo_priority) {
+    OrderBook source(3);
+    for (OrderId id : {1ULL, 2ULL, 3ULL}) source.submit_limit(Side::Buy, 100, 4, 0, id);
+    MERCURY_CHECK(source.cancel(2));
+    source.submit_limit(Side::Buy, 100, 5, 0, 4);
+    OrderBook moved(std::move(source));
+    OrderBook destination(1);
+    destination.submit_limit(Side::Sell, 104, 8);
+    destination = std::move(moved);
+    MERCURY_CHECK(destination.reduce(3, 1));
+    const auto sweep = destination.submit_market(Side::Sell, 6);
+    MERCURY_CHECK_EQ(sweep.trades.size(), 3U);
+    MERCURY_CHECK_EQ(sweep.trades[0].passive, 1U);
+    MERCURY_CHECK_EQ(sweep.trades[1].passive, 3U);
+    MERCURY_CHECK_EQ(sweep.trades[2].passive, 4U);
+    MERCURY_CHECK_EQ(destination.find(4)->remaining, 4);
+    destination.check_invariants();
+    source.check_invariants();
+    moved.check_invariants();
+}
 MERCURY_MAIN()

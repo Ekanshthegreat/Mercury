@@ -48,6 +48,13 @@ int main() {
         book.submit_limit(Side::Buy, 90, 10, 0, 1);
         book.submit_limit(Side::Sell, 110, 10, 0, 2);
         measure("rest_existing_level", [&] { return book.submit_limit(Side::Buy, 90, 1, 0, 3).resting; }, 1);
+        OrderBook pooled(3);
+        pooled.submit_limit(Side::Buy, 90, 10, 0, 1);
+        pooled.submit_limit(Side::Sell, 110, 10, 0, 2);
+        measure("pooled_rest_existing_level", [&] {
+            return pooled.submit_limit(Side::Buy, 90, 1, 0, 3).resting;
+        }, 1);
+        pooled.check_invariants();
         book.cancel(3);
         book.check_invariants();
         measure("rest_new_level", [&] { return book.submit_limit(Side::Buy, 91, 1, 0, 4).resting; }, 1);
